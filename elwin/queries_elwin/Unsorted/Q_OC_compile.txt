@@ -1,0 +1,39 @@
+SELECT prop_panel.panel_id, evaluations.type_id AS report_type, 
+comments.evaluation_mark_comment_category_id AS comment_type,
+evaluations.proposal_id AS proposal_id, marks.evaluation_question_category_id AS question_id,
+evaluation_mark_category_id AS mark, coca.prompt AS prompt, comments.evaluation_comment AS comment
+  FROM(
+SELECT id FROM sesa_proposal
+WHERE assignedSO_userId IS NOT NULL AND statusId<>4 
+AND calendar_id=10) proposals
+JOIN
+(SELECT id, proposal_id, type_id
+FROM sesa_Evaluation WHERE type_id=2) evaluations
+ON evaluations.proposal_id=proposals.id
+JOIN
+(SELECT id, evaluation_id, 
+evaluation_question_category_id-13 AS evaluation_question_category_id, evaluation_mark_category_id-1
+AS evaluation_mark_category_id
+FROM sesa_EvaluationMark) marks
+ON evaluations.id=marks.evaluation_id
+JOIN 
+(select id, evaluation_mark_id, evaluation_mark_comment_category_id, 
+COMMENT AS evaluation_comment from
+ sesa_EvaluationMarkComment) comments
+ ON comments.evaluation_mark_id=marks.id
+JOIN
+(SELECT panel_id, proposal_id FROM sesa_ReviewPanelProposal) prop_panel
+ON proposals.id=prop_panel.proposal_id
+join
+(SELECT id, title FROM sesa_ReviewPanel) rps
+ON prop_panel.panel_id=rps.id
+JOIN
+sesa_EvaluationMarkCommentCategory coca
+ON coca.id=comments.evaluation_mark_comment_category_id
+
+ WHERE evaluations.proposal_id in
+ (SELECT proposal_id FROM sesa_Evaluation
+ WHERE type_id=3)
+ORDER BY evaluations.proposal_id, marks.evaluation_question_category_id, 
+comments.evaluation_mark_comment_category_id
+ 

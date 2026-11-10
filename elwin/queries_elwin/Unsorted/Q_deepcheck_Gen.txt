@@ -1,0 +1,42 @@
+SELECT * FROM(
+SELECT id, NAME AS name_event, entity_type, reference_number, group_id  FROM ecost2db.activity) act
+JOIN
+(SELECT id, financial_period_id
+FROM ecost2db.activity_group) actg
+ON actg.id=act.group_id
+JOIN
+(SELECT id, actionId, periodNumber
+FROM ecostdb.instrument_FinancialPeriod where year(endDate)=2023) fp
+ON fp.id=actg.financial_period_id
+JOIN
+(SELECT id, CODE AS action_code, SUBJECT, start_date AS action_start, end_date AS action_end
+FROM ecost2db.cost_action) ca
+ON ca.id=fp.actionId
+JOIN
+(SELECT id, event_id FROM ecost2db.meeting
+UNION
+SELECT id, event_id FROM ecost2db.training_school) mts
+ON mts.id=act.id
+JOIN
+(SELECT id, country_id, venue, city, TYPE AS event_type FROM ecost2db.event) evt
+ON evt.id=mts.event_id 
+JOIN
+(SELECT event_id, date(MIN(START)) AS start_date, date(MAX(END)) AS end_date
+FROM ecost2db.event_session GROUP BY event_id) evt_session
+ON evt_session.event_id=evt.id
+JOIN
+(SELECT id, user_id, activity_id, participation_type FROM ecost2db.participant) part
+ON part.activity_id=act.id
+JOIN
+(SELECT participant_id, user_first_name, user_last_name, institution_name, institution_city, institution_address, institution_country_code
+FROM ecost2db.participant_details
+WHERE institution_country_code like "HU") pd
+ON pd.participant_id=part.id
+left JOIN
+(SELECT id, is_attending FROM ecost2db.event_participant) evpar
+ON evpar.id=part.id
+LEFT JOIN
+(SELECT participant_id, max(eligibility) AS eligibility
+FROM ecost2db.event_session_participant
+GROUP BY participant_id) evsespart
+ON evsespart.participant_id=part.id

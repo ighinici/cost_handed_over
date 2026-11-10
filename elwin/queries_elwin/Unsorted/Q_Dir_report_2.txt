@@ -1,0 +1,117 @@
+SELECT NAME, COUNT(*) FROM(
+SELECT DISTINCT user_id, country_affiliation_id FROM(
+select part.id as participant_id, part.user_id AS user_id,
+act.id as activity_id, act.entity_type as entity_type, 
+part.participation_type as participation_type, e_c.total_amount as amount,
+coalesce(gr.start_date, mt_ev.start_date, ts_ev.start_date) as start_date,
+coalesce(gr.end_date, mt_ev.end_date, ts_ev.end_date) as end_date,
+ca.start_date as action_start_date, ca.end_date as action_end_date, 
+p_d.user_gender_code as gender_code, p_d.institution_country_code as country_code,
+co.affiliation_id as country_affiliation_id, p_d.user_birth_year as birth_year,
+fp.id as financial_period_id, fp.title as aga_id, fp.periodNumber as grant_period,
+ca.code as action_code, 
+case when act.entity_type like "meeting" then "Meeting"
+when act.entity_type like "training_school" then "Training School"
+when gr.sub_type_id=1 then "VNS grant"
+when gr.sub_type_id=2 then "VM grant"
+when gr.sub_type_id=3 then "Dissemination conference"
+when gr.sub_type_id=4 then "Dissemination conference"
+when gr.sub_type_id=5 then "Conference grant"
+when gr.sub_type_id=6 then "Conference grant"
+when gr.sub_type_id=7 then "STSM"
+else 999 end as instrument_type,
+case 
+when act.entity_type like "meeting" and part.participation_type like "meeting" then "Meeting participant"
+when act.entity_type like "meeting" 
+and part.participation_type like "local_organizer" then "Meeting organiser"
+when act.entity_type like "training_school" 
+and part.participation_type like "local_organizer" then "School organiser"
+when act.entity_type like "training_school"
+and part.participation_type like "trainer" then "School trainer"
+when act.entity_type like "training_school"
+and part.participation_type like "trainee" then "School trainee"
+when gr.sub_type_id=1 then "Virtual grantee"
+when gr.sub_type_id=2 then "Virtual grantee"
+when gr.sub_type_id=3 then "Dissemination conference grantee"
+when gr.sub_type_id=4 then "Dissemination conference grantee"
+when gr.sub_type_id=5 then "Conference grantee"
+when gr.sub_type_id=6 then "Conference grantee"
+when gr.sub_type_id=7 then "STSM grantee"
+else 999 end as participant_type
+from ecost2db.expenses_claim e_c 
+join ecost2db.participant part on part.id=e_c.participant_id
+join ecost2db.participant_details p_d on part.id=p_d.participant_id
+join ecost2db.activity act on part.activity_id=act.id
+join ecost2db.activity_group a_g on act.group_id=a_g.id 
+join ecostdb.instrument_FinancialPeriod fp on a_g.financial_period_id=fp.id
+join ecost2db.cost_action ca on fp.actionId=ca.id
+join ecost2db.country co on co.code=p_d.institution_country_code
+left join ecost2db.grant gr on gr.id=act.id
+left join ecost2db.meeting mt on mt.id=act.id
+left join ecost2db.training_school ts on ts.id=act.id 
+left join (select event_id, min(start) as start_date, max(end) as end_date
+from event_session group by event_id) mt_ev on mt.event_id=mt_ev.event_id
+left join (select event_id, min(start) as start_date, max(end) as end_date
+from event_session group by event_id) ts_ev on ts.event_id=ts_ev.event_id 
+where e_c.state="paid") T_Comp
+	WHERE (YEAR(action_end_date)>2023 OR (YEAR(action_end_date)=2023 AND MONTH(action_end_date)>0))
+	AND (YEAR(action_start_date)<2023 OR (YEAR(action_start_date)=2023 AND MONTH(action_start_date)<4))
+
+UNION
+
+select DISTINCT user_id, country_id AS country_affiliation_id from(
+select distinct cost_action_id, user_id, country_id from(
+select user_user_user_id as user_id, 
+substring_index(nodeId, '.', 1) as cost_action_id,
+substring_index(nodeId, '.', -1) as country_id,
+position 
+from ecostdb.nomination_nomination
+where position like "MC_DELEGATE"
+and deleted=0 and expired=0)A1) X1
+join
+ (select distinct country_id as co_id, abbreviation, is_itc,affiliation_category_code from(
+select code, name_country, country_id, coalesce(abbreviation, code) as abbreviation,
+coalesce(is_itc,0) as is_itc, coalesce(affiliation_category_code,"IPC") as 
+affiliation_category_code, 
+case when affiliation_category_code like "VFM" then 1 
+when affiliation_category_code like "CFM" then 1
+when affiliation_category_code like "CCM" then 1 else 0 end as is_cost_country,
+case when affiliation_category_code like "NNC" then 1 else 0 end as is_nnc from(
+select code, name as name_country, affiliation_id from ecost2db.country) T_country
+left join
+(select id as country_id, code as abbreviation,
+is_itc, affiliation_category_code from ecost2db.country_affiliation) T_country_details
+on affiliation_id=country_id) T_country_total) X2
+on co_id=country_id
+WHERE cost_action_id IN
+(SELECT id FROM ecost2db.cost_action 
+	WHERE (YEAR(end_date)>2023 OR (YEAR(end_date)=2023 AND MONTH(end_date)>0))
+	AND (YEAR(start_date)<2023 OR (YEAR(start_date)=2023 AND MONTH(start_date)<4))
+)
+
+UNION
+
+SELECT distinct user_id, country_country_country_id AS country_affiliation_id FROM(
+select user_user_user_id as user_id, position, nodeId, nomination_action_id from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where (position like "WG_MEMBER")
+and expired=0 and deleted=0) XX1
+join
+(select id as idx, action_cgs_action_id as nomination_action_id from ecostdb.action_workgroup) XX2
+on nodeId=idx) YY1
+JOIN
+(SELECT user_user_user_id, country_country_country_id
+FROM ecostdb.user_institution WHERE is_primary=1 AND deleted=0) YY2
+ON user_id=user_user_user_id
+WHERE nomination_action_id in
+(SELECT id FROM ecost2db.cost_action 
+	WHERE (YEAR(end_date)>2023 OR (YEAR(end_date)=2023 AND MONTH(end_date)>0))
+	AND (YEAR(start_date)<2023 OR (YEAR(start_date)=2023 AND MONTH(start_date)<4)))
+
+) T1
+JOIN
+(SELECT id as ida, NAME, CODE
+FROM ecost2db.country_affiliation
+WHERE is_itc=1) T2
+ON ida=country_affiliation_id
+GROUP BY name

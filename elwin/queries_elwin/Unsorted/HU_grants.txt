@@ -1,0 +1,26 @@
+SELECT * FROM(
+SELECT id, NAME AS name_event, entity_type, reference_number, group_id  FROM ecost2db.activity) act
+JOIN
+(SELECT id, financial_period_id
+FROM ecost2db.activity_group) actg
+ON actg.id=act.group_id
+JOIN
+(SELECT id, actionId, periodNumber
+FROM ecostdb.instrument_FinancialPeriod where year(endDate)=2023) fp
+ON fp.id=actg.financial_period_id
+JOIN
+(SELECT id, CODE AS action_code, SUBJECT, start_date AS action_start, end_date AS action_end
+FROM ecost2db.cost_action) ca
+ON ca.id=fp.actionId
+JOIN
+(SELECT id, user_id, activity_id, participation_type FROM ecost2db.participant) part
+ON part.activity_id=act.id
+JOIN
+(SELECT participant_id, user_first_name, user_last_name, institution_name, institution_city, institution_address, institution_country_code
+FROM ecost2db.participant_details
+WHERE institution_country_code like "HU") pd
+ON pd.participant_id=part.id
+join
+(select id, amount, start_date, end_date, approved_at
+from ecost2db.grant) grts
+on grts.id=act.id

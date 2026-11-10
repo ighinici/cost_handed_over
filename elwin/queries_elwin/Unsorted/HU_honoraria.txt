@@ -1,0 +1,17 @@
+SELECT * FROM(
+SELECT id, created_at, name FROM ecost2db.activity
+WHERE entity_type LIKE "honorarium") acts
+JOIN
+(select id, user_id, activity_id
+FROM ecost2db.participant) parts
+ON acts.id=parts.activity_id
+JOIN
+(SELECT participant_id, institution_country_code, institution_name,
+institution_city, institution_address
+FROM ecost2db.participant_details) pds
+ON pds.participant_id=parts.id
+JOIN
+(SELECT participant_id FROM ecost2db.expenses_claim
+WHERE state LIKE "paid" OR state LIKE "approved") ec
+ON parts.id=ec.participant_id
+WHERE institution_country_code LIKE "HU"

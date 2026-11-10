@@ -1,0 +1,12 @@
+SELECT end_year, AVG(finalizedBudget) FROM(
+SELECT * FROM(
+SELECT periodId, finalizedBudget, datediff(endDate, startDate) AS duration, year(endDate) AS end_year, COSTSignDate
+ FROM ecostdb.cgs_ActionGrantAgreement
+ WHERE COSTSignDate IS NOT NULL ) A1
+ WHERE  duration>=300) B1
+ join
+ (SELECT periodId AS pera, MAX(COSTSignDate) AS csd
+ FROM ecostdb.cgs_ActionGrantAgreement
+ GROUP BY periodId) B2
+ ON B2.pera=B1.periodId AND csd=COSTSignDate
+ GROUP BY end_year

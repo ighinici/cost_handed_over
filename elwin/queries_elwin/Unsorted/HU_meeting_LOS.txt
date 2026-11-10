@@ -1,0 +1,27 @@
+SELECT * FROM(
+SELECT id, created_at, name FROM ecost2db.activity
+) acts
+JOIN
+(select id, user_id, activity_id
+FROM ecost2db.participant) parts
+ON acts.id=parts.activity_id
+JOIN
+(SELECT participant_id, institution_country_code, institution_name,
+institution_city, institution_address
+FROM ecost2db.participant_details) pds
+ON pds.participant_id=parts.id
+JOIN
+(SELECT participant_id FROM ecost2db.expenses_claim
+WHERE (state LIKE "submitted" or state LIKE "paid" OR state LIKE "approved")
+AND workflow LIKE "los") ec
+ON parts.id=ec.participant_id
+JOIN
+(SELECT id, event_id FROM ecost2db.meeting) meet
+ON meet.id=activity_id
+JOIN
+(SELECT event_id, MAX(END) AS end_date
+FROM ecost2db.event_session
+GROUP BY event_id) evts
+ON evts.event_id=meet.event_id
+WHERE institution_country_code LIKE "HU"
+

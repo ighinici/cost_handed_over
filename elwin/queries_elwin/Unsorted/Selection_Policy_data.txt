@@ -1,0 +1,56 @@
+SELECT  A2.id, 'OC-2024-1' AS collection, A2.title AS title, "Short-listed" AS STATUS,
+A7.title AS review_panel_title, mark AS RP_mark, '' AS sc_rank,
+isITC, YRI, female, perc_ITC, perc_yri, perc_fem   FROM(
+SELECT proposal_id, case when isITC=1 then "Y" ELSE "N" END AS isITC, 
+case when birth_year>=1983 then "Y" ELSE "N" END AS YRI,
+case when gender LIKE "F" then "Y" ELSE "N" END AS female
+FROM ecostdb.sesa_Participant
+WHERE participationType_id=1) A1
+JOIN
+(SELECT id, title FROM ecostdb.sesa_proposal
+WHERE calendar_id=13 AND statusId<>1 AND statusId<>12 AND statusId<>4) A2
+ON  A2.id=A1.proposal_id
+JOIN
+(SELECT proposal_id, ROUND(AVG(isITC)*100) AS perc_ITC FROM
+(SELECT distinct proposal_id, CountryId, isITC
+FROM ecostdb.sesa_Participant WHERE statusId=5 AND deleted=0
+AND CountryId IN
+(SELECT id FROM ecost2db.country_affiliation
+WHERE affiliation_category_code LIKE "CFM"
+OR affiliation_category_code LIKE "CCM")) AA3
+GROUP BY proposal_id) A3
+ON A2.id=A3.proposal_id
+JOIN
+(SELECT proposal_id, ROUND(AVG(yri)*100) AS perc_yri FROM
+(SELECT proposal_id, case when birth_year>=1983 then 1 ELSE 0 END AS yri
+FROM ecostdb.sesa_Participant WHERE statusId=5 AND deleted=0
+) AA3
+GROUP BY proposal_id) A4
+ON A2.id=A4.proposal_id
+JOIN
+(SELECT proposal_id, ROUND(AVG(fem)*100) AS perc_fem FROM
+(SELECT proposal_id, case when gender LIKE "F" then 1 ELSE 0 END AS fem
+FROM ecostdb.sesa_Participant WHERE statusId=5 AND deleted=0
+) AA3
+GROUP BY proposal_id) A5
+ON A2.id=A5.proposal_id
+JOIN
+(SELECT panel_id, proposal_id
+FROM sesa_ReviewPanelProposal) A6
+ON A2.id=A6.proposal_id
+JOIN
+(SELECT id, title FROM
+ecostdb.sesa_ReviewPanel) A7
+ON A6.panel_id=A7.id
+JOIN
+(SELECT id, proposal_id
+FROM ecostdb.sesa_Evaluation
+WHERE type_id>=3) A8
+ON A8.proposal_id=A2.id
+JOIN
+(SELECT evaluation_id, SUM(evaluation_mark_category_id-1) AS mark
+FROM ecostdb.sesa_EvaluationMark
+GROUP BY evaluation_id) A9
+ON A9.evaluation_id=A8.id
+ORDER BY mark desc
+

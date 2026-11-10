@@ -1,0 +1,21 @@
+SELECT DISTINCT CODE, SUBJECT, first_name, last_name, 
+name as name_country, city, name_institution  FROM(
+SELECT * FROM 
+ecostdb.nomination_nomination 
+WHERE POSITION LIKE "WG_MEMBER" AND deleted=0 AND expired=0) nom
+JOIN (SELECT id, first_name, last_name  FROM ecost2db.user) users
+ON users.id=nom.user_user_user_id
+JOIN (SELECT user_user_user_id, NAME AS name_institution, city, country_country_country_id
+FROM ecostdb.user_institution WHERE is_primary=1) usin
+ON usin.user_user_user_id=nom.user_user_user_id
+JOIN
+(SELECT action_cgs_action_id, id FROM ecostdb.action_workgroup) wg
+ON nodeId=wg.id
+JOIN
+(SELECT id, CODE, subject FROM ecost2db.cost_action
+WHERE CODE LIKE "CA20120") act
+ON action_cgs_action_id=act.id
+JOIN
+(SELECT id, NAME FROM ecost2db.country_affiliation) coa
+ON coa.id=usin.country_country_country_id
+

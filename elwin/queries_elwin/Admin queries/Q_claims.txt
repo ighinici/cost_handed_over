@@ -1,0 +1,110 @@
+
+SELECT * from(
+SELECT * FROM(
+select part.id as participant_id, act.id as activity_id, gr.id AS grid,
+e_c.total_amount AS total_amount, e_c.state, COALESCE
+(date_submission, date_subma,date_submb,date_submc) AS date_submission,
+co.affiliation_id as country_id, 
+ca.code as action_code, 
+year(coalesce(gr.end_date, mt_ev.end_date, ts_ev.end_date,diss.commitment_date,
+oersa.commitment_date)) 
+as year_instrument,
+month(coalesce(gr.end_date, mt_ev.end_date, ts_ev.end_date,diss.commitment_date,
+oersa.commitment_date)) 
+as month_instrument,
+case when act.entity_type like "meeting" then "Meeting"
+when act.entity_type like "training_school" then "Training School"
+when act.entity_type like "dissemination" then "Dissemination"
+when act.entity_type like "oersa" then "Oersa"
+when gr.sub_type_id=1 then "VNS grant"
+when gr.sub_type_id=2 then "VM grant"
+when gr.sub_type_id=3 then "Dissemination conference"
+when gr.sub_type_id=4 then "Dissemination conference"
+when gr.sub_type_id=5 then "Conference grant"
+when gr.sub_type_id=6 then "Conference grant"
+when gr.sub_type_id=7 then "STSM"
+when gr.sub_type_id=8 then "ITC Conference grant"
+when gr.sub_type_id=9 then "ITC Conference grant"
+when gr.sub_type_id=10 then "YRI Conference grant"
+when gr.sub_type_id=11 then "YRI Conference grant"
+else 999 end as instrument_type,
+case 
+when act.entity_type like "meeting" and part.participation_type like "meeting" then "Meeting participant"
+when act.entity_type like "meeting" 
+and part.participation_type like "local_organizer" then "Meeting organiser"
+when act.entity_type like "training_school" 
+and part.participation_type like "local_organizer" then "School organiser"
+when act.entity_type like "training_school"
+and part.participation_type like "trainer" then "School trainer"
+when act.entity_type like "training_school"
+and part.participation_type like "trainee" then "School trainee"
+when gr.sub_type_id=1 then "Virtual grantee"
+when gr.sub_type_id=2 then "Virtual grantee"
+when gr.sub_type_id=3 then "Dissemination conference grantee"
+when gr.sub_type_id=4 then "Dissemination conference grantee"
+when gr.sub_type_id=5 then "Conference grantee"
+when gr.sub_type_id=6 then "Conference grantee"
+when gr.sub_type_id=7 then "STSM grantee"
+when gr.sub_type_id=8 then "ITC Conference grantee"
+when gr.sub_type_id=9 then "ITC Conference grantee"
+when gr.sub_type_id=10 then "YRI Conference grantee"
+when gr.sub_type_id=11 then "YRI Conference grantee"
+
+when act.entity_type like "dissemination" then "Dissemination beneficiary"
+when act.entity_type like "oersa" then "OERSA beneficiary"
+else 999 end as participant_type
+from ecost2db.expenses_claim e_c 
+JOIN (select id, activity_id, participation_type from ecost2db.participant) part on part.id=e_c.participant_id
+left JOIN (select participant_id, institution_country_code from ecost2db.participant_details) p_d 
+on part.id=p_d.participant_id
+JOIN(SELECT id, group_id, entity_type from ecost2db.activity) act on part.activity_id=act.id
+JOIN (select id, financial_period_id from ecost2db.activity_group) a_g on act.group_id=a_g.id 
+JOIN (select id, actionId from ecostdb.instrument_FinancialPeriod
+WHERE YEAR(endDate)=2026) fp on a_g.financial_period_id=fp.id
+join ( select id, code from ecost2db.cost_action
+) ca on fp.actionId=ca.id
+left join ecost2db.country co on co.code=p_d.institution_country_code
+left join ecost2db.grant gr on gr.id=act.id
+left join ecost2db.meeting mt on mt.id=act.id
+left join ecost2db.training_school ts on ts.id=act.id 
+left join (select event_id, min(start) as start_date, max(end) as end_date
+from ecost2db.event_session group by event_id) mt_ev on mt.event_id=mt_ev.event_id
+left join (select event_id, min(start) as start_date, max(end) as end_date
+from ecost2db.event_session group by event_id) ts_ev on ts.event_id=ts_ev.event_id 
+left join (select id, commitment_date from ecost2db.dissemination) diss
+on act.id=diss.id
+left join (select id, commitment_date from ecost2db.oersa) oersa
+on act.id=oersa.id
+left JOIN
+(SELECT subject_id, MIN(transitioned_at) AS date_submission
+FROM ecost2db.workflow_log
+WHERE transition_name LIKE "submit"
+GROUP BY subject_id) wl
+ON wl.subject_id=e_c.id
+left JOIN
+(SELECT subject_id, MIN(transitioned_at) AS date_subma
+FROM ecost2db.workflow_log
+GROUP BY subject_id) wla
+ON wla.subject_id=diss.id
+left JOIN
+(SELECT subject_id, MIN(transitioned_at) AS date_submb
+FROM ecost2db.workflow_log
+GROUP BY subject_id) wlb
+ON wlb.subject_id=oersa.id
+left JOIN
+(SELECT subject_id, MIN(transitioned_at) AS date_submc
+FROM ecost2db.workflow_log
+WHERE transition_name LIKE "submit_report"
+GROUP BY subject_id) wlc
+ON wlc.subject_id=gr.id
+where e_c.state="submitted"
+or e_c.state="approved"
+or e_c.state="paid"
+) All_expenses_B
+left join
+(select * from ecost2db.country_affiliation
+) cob on All_expenses_B.country_id=cob.id
+) X_total
+
+ORDER BY instrument_type
+

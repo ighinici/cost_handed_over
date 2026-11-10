@@ -1,0 +1,35 @@
+SELECT distinct id, address_country_code FROM(
+SELECT * FROM ecost2db.user WHERE id IN(
+SELECT user_id FROM(
+SELECT * FROM ecost2db.activity
+WHERE reference_number LIKE "%COST_ACADEMY%"
+AND DESCRIPTION LIKE "%Leadership%"
+AND YEAR(created_at)=2022) act
+JOIN
+ecost2db.participant part on part.activity_id=act.id
+JOIN
+(SELECT participant_id FROM ecost2db.participant_attendance
+WHERE attended=1) attend
+ON attend.participant_id=part.id)
+ORDER BY gender_code) X1
+JOIN
+(SELECT * FROM(
+select user_user_user_id as user_id, position, nodeId, substring_index(nodeId, '.', 1) as nomination_action_id
+, 0 as nomination_country_id from ecostdb.nomination_nomination where (position like "MC_CHAIR"
+or position like "MC_VICECHAIR" or position like "STSM_CO" or position like "ACTION_SCIENCE_COMMUNICATION_MANAGER"
+or position like "GRANT_AWARDING_COORDINATOR")
+and expired=0 and deleted=0
+union
+select user_user_user_id as user_id, position, nodeId, nomination_action_id, 0 as nomination_country_id from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where (position like "WG_LEADER")
+and expired=0 and deleted=0) XX1
+join
+(select id as idx, action_cgs_action_id as nomination_action_id from ecostdb.action_workgroup) XX2
+on nodeId=idx) T1
+JOIN
+(SELECT id as idt, CODE FROM ecost2db.cost_action
+WHERE CODE LIKE "CA211%") T2
+ON idt=nomination_action_id) X2
+ON X1.id=X2.user_id
+ORDER BY address_country_code

@@ -1,0 +1,29 @@
+SELECT * FROM(
+SELECT user_user_user_id, nodeId,
+substring_index(nodeId, '.', 1) AS country_id, 
+substring_index(nodeId, '.', -1) AS field_id FROM nomination_nomination
+WHERE POSITION LIKE "REVIEW_PANEL_MEMBER"
+AND deleted=0 AND expired=0) rpm
+join
+(
+SELECT id, NAME
+FROM ecost2db.country_affiliation) cou
+ON cou.id=country_id
+JOIN
+(SELECT id, title FROM ecostdb.classification_ScienceField) fie
+ON fie.id=field_id
+JOIN
+(SELECT id, first_name, last_name
+FROM ecost2db.user) us
+ON us.id=user_user_user_id
+JOIN
+(SELECT panel_id, user_id FROM ecostdb.sesa_ReviewPanelMember
+WHERE statusId=6) rpmem
+ON user_user_user_id=user_id
+JOIN
+(SELECT id, title, calendar_id FROM sesa_ReviewPanel) rps
+ON rps.id=rpmem.panel_id
+JOIN
+(SELECT id, reference_prefix
+FROM ecostdb.sesa_calendar) cal
+ON cal.id=calendar_id

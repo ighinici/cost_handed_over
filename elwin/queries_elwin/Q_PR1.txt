@@ -1,0 +1,18 @@
+SELECT CODE, lastUpdatedOn, mpITC, mpECI, mpF, prop_PartCountriesPctITC, prop_NoPPctITC, prop_NoPPctECI, prop_NoPPctF, rankingComment,
+action_PartCountriesPctITC, Action_McmPctItc, action_WGmPctITC, action_LrPctITC, action_OtherLrPctITC, action_Lr_MCmPctITC,
+itcCountryComment, action_MCmPctECI, action_WGmPctYRI, action_LrPctECI, action_OtherLrPctYRI, action_Lr_MCmPctECI, eciComment
+action_MCmPctGender, action_MCmPctGender, action_WGmPctGender, action_LrPctGender, action_OtherLrPctGender, action_Lr_MCmPctGender,
+genderBalanceComment, implementationComment, plansComment, soComment, soJustification
+ FROM(
+SELECT * FROM ecostdb.action_reportPR1) pr1
+join
+#below you have to indicate the "generation" of Actions 
+ 	(SELECT id, code FROM ecost2db.cost_action WHERE CODE LIKE "CA23%") act
+ON pr1.actionId=act.id
+JOIN
+(SELECT * from ecostdb.sesa_proposedAction) propact
+ON propact.action_number=act.code
+JOIN
+(SELECT id, rankingComment
+FROM ecostdb.sesa_proposal) prop
+ON prop.id=propact.proposal_id

@@ -1,0 +1,24 @@
+SELECT first_name, last_name, reference_prefix AS open_call FROM(
+SELECT * FROM(
+SELECT user_user_user_id,
+substring_index(nodeId, '.', 1) as nomination_country_id FROM ecostdb.nomination_nomination
+WHERE position LIKE "REVIEW_PANEL_MEMBER") A1
+WHERE nomination_country_id=5) B1
+JOIN
+(SELECT id, first_name, last_name, primary_email_id
+FROM ecost2db.user) B2
+ON B2.id=B1.user_user_user_id
+JOIN
+(SELECT panel_id, user_id
+FROM ecostdb.sesa_ReviewPanelMember
+WHERE statusId=6) B3
+ON B3.user_id=B2.id
+JOIN
+(SELECT id, calendar_id
+FROM ecostdb.sesa_ReviewPanel) B4
+ON B4.id=B3.panel_id
+JOIN
+(SELECT id, reference_prefix
+FROM ecostdb.sesa_calendar
+) B5
+ON B5.id=B4.calendar_id

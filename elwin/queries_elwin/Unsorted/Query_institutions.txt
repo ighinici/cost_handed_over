@@ -1,0 +1,62 @@
+select distinct user_user_user_id from(
+select distinct user_user_user_id, number  from(
+select user_user_user_id, substring_index(nodeId, '.', 1) as number
+from ecostdb.nomination_nomination
+where (position like "MC_CHAIR" or position like "MC_DELEGATE") and expired=0 and deleted=0
+union
+select user_user_user_id, nomination_action_id as number from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where (position like "WG_MEMBER")
+and expired=0 and deleted=0) XX1
+join
+(select id as idx, action_cgs_action_id as nomination_action_id from ecostdb.action_workgroup) XX2
+on nodeId=idx
+) A1
+where number in (select id from
+(select id, code, month(end_date) as endmonth,
+year(end_date) as endyear,
+month(start_date) as beginmonth,
+year(start_date) as beginyear
+
+from ecost2db.cost_action
+) ZZ1
+	where ((endyear=2024 and endmonth>=0) or endyear>2024)
+	and ((beginyear=2024 and beginmonth<=13) or beginyear<2024)
+)) A1
+JOIN
+(SELECT user_id, institution_name, city, country_id, non_aca, MIN(prio) AS prio FROM(
+SELECT A1.id AS user_id, institution_name, city, affiliation_id as country_id, 1 AS prio, non_aca FROM(
+SELECT id, primary_professional_affiliation_id FROM ecost2db.user) A1
+JOIN
+(SELECT id, work_address_id
+from ecost2db.professional_affiliation) A2
+ON A1.primary_professional_affiliation_id=A2.id
+JOIN
+(SELECT id, organisation_id, country_code, city
+FROM ecost2db.organisation_address) A3
+ON A3.id=A2.work_address_id
+JOIN
+(SELECT id, NAME AS institution_name, organisation_sector_id, state,
+case when organisation_sector_id LIKE "OTH" then 1
+when organisation_sector_id LIKE "PRC" then 1
+when organisation_sector_id LIKE "PUB" then 1
+when organisation_sector_id LIKE "REC" then 1
+ELSE 0 END AS non_aca
+FROM ecost2db.organisation
+WHERE state not LIKE "LEGACY") A4
+ON A4.id=A3.organisation_id
+JOIN
+(SELECT CODE, affiliation_id
+FROM ecost2db.country) A5
+ON A5.code=A3.country_code
+union
+
+SELECT user_user_user_id AS user_id, NAME AS institution_name, city AS city, country_country_country_id AS country_id, 2 AS prio, coalesce(non_aca,0) AS non_aca
+FROM ecostdb.zzz_user_institution zi
+left JOIN (SELECT organisation_id, 1 AS non_aca FROM ecostdb.zzz_organisation_OrganisationProperty
+WHERE type_id<8 and type_id<>2 and type_id<>3) zo
+ON zi.organisation_id=zo.organisation_id
+WHERE is_primary=1 AND deleted=0) B1
+GROUP BY user_id) A2
+ON A1.user_user_user_id=A2.user_id
+WHERE non_aca=1

@@ -1,0 +1,184 @@
+SELECT background, COUNT(*) FROM(
+SELECT * from(
+SELECT * from(
+select ben.id as participant_id, ben.userId AS user_id,
+ic.id as activity_id, 
+ee.unit_amount AS total_amount,
+ben.countryId as country_id,
+ca.code as action_code, year(ic.commitementDate) as year_instrument,
+month(ic.commitementDate) as month_instrument,
+case when ic.instrumentTypeName like "MEETING" then "Meeting"
+when ic.instrumentTypeName like "TRAINING_SCHOOL" then "Training School"
+when ic.instrumentTypeName like "STSM" then "STSM"
+when ic.instrumentTypeName like "CONFERENCE_GRANT" then "ITC Conference grant"
+when ic.instrumentTypeName like "DISSEMINATION" then "Dissemination"
+when ic.instrumentTypeName like "OERSA" then "Oersa"
+else 999 end as instrument_type,
+case when ee.beneficiaryCategory=1 then "Meeting participant"
+when ee.beneficiaryCategory=2 then "STSM grantee"
+when ee.beneficiaryCategory=3 then "Meeting organiser"
+when ee.beneficiaryCategory=4 then "Dissemination"
+when ee.beneficiaryCategory=5 then "School organiser"
+when ee.beneficiaryCategory=6 then "School trainee"
+when ee.beneficiaryCategory=7 then "School trainer"
+when ee.beneficiaryCategory=10 then "Oersa"
+when ee.beneficiaryCategory=14 then "ITC Conference grantee"
+else 999 end as participant_type
+ from(
+select id, unit_amount, instrument_id, beneficiary_id, beneficiaryCategory from ecostdb.expenditure_expenditures
+where typeOfExpenditure=4) ee
+JOIN (select id, workplanId, commitementDate,
+instrumentTypeName from ecostdb.instrument_CostInstrument) ic on ee.instrument_id=ic.id
+JOIN (select id, userId, countryId from ecostdb.instrument_Beneficiary) ben on ee.beneficiary_id=ben.id
+JOIN (select id, periodId from ecostdb.instrument_ActionWorkplan) awp on ic.workplanId=awp.id
+JOIN (SELECT id, title, actionId from ecostdb.instrument_FinancialPeriod) fp on awp.periodId=fp.id
+JOIN (select id, code from ecost2db.cost_action
+) ca on fp.actionId=ca.id
+where fp.title not like "PAYG%") All_expenses_A
+JOIN
+(select * from ecost2db.country_affiliation
+) coa
+ON All_expenses_A.country_id=coa.id
+WHERE year_instrument=2025
+UNION
+SELECT * FROM(
+select part.id as participant_id, part.user_id as user_id, act.id as activity_id,
+e_c.total_amount AS total_amount,
+co.affiliation_id as country_id, 
+ca.code as action_code, 
+year(coalesce(gr.end_date, mt_ev.end_date, ts_ev.end_date,diss.commitment_date)) 
+as year_instrument,
+month(coalesce(gr.end_date, mt_ev.end_date, ts_ev.end_date,diss.commitment_date)) 
+as month_instrument,
+case when act.entity_type like "meeting" then "Meeting"
+when act.entity_type like "training_school" then "Training School"
+when act.entity_type like "dissemination" then "Dissemination"
+when gr.sub_type_id=1 then "VNS grant"
+when gr.sub_type_id=2 then "VM grant"
+when gr.sub_type_id=3 then "Dissemination conference"
+when gr.sub_type_id=4 then "Dissemination conference"
+when gr.sub_type_id=5 then "ITC Conference grant"
+when gr.sub_type_id=6 then "ITC Conference grant"
+when gr.sub_type_id=7 then "STSM"
+when gr.sub_type_id=8 then "ITC Conference grant"
+when gr.sub_type_id=9 then "ITC Conference grant"
+when gr.sub_type_id=10 then "YRI Conference grant"
+when gr.sub_type_id=11 then "YRI Conference grant"
+else 999 end as instrument_type,
+case 
+when act.entity_type like "meeting" and part.participation_type like "meeting" then "Meeting participant"
+when act.entity_type like "meeting" 
+and part.participation_type like "local_organizer" then "Meeting organiser"
+when act.entity_type like "training_school" 
+and part.participation_type like "local_organizer" then "School organiser"
+when act.entity_type like "training_school"
+and part.participation_type like "trainer" then "School trainer"
+when act.entity_type like "training_school"
+and part.participation_type like "trainee" then "School trainee"
+when gr.sub_type_id=1 then "Virtual grantee"
+when gr.sub_type_id=2 then "Virtual grantee"
+when gr.sub_type_id=3 then "Dissemination conference grantee"
+when gr.sub_type_id=4 then "Dissemination conference grantee"
+when gr.sub_type_id=5 then "ITC Conference grantee"
+when gr.sub_type_id=6 then "ITC Conference grantee"
+when gr.sub_type_id=7 then "STSM grantee"
+when gr.sub_type_id=8 then "ITC Conference grantee"
+when gr.sub_type_id=9 then "ITC Conference grantee"
+when gr.sub_type_id=10 then "YRI Conference grantee"
+when gr.sub_type_id=11 then "YRI Conference grantee"
+when act.entity_type like "dissemination" then "Dissemination beneficiary"
+else 999 end as participant_type
+from ecost2db.expenses_claim e_c 
+JOIN (select id, activity_id, user_id, participation_type from ecost2db.participant) part on part.id=e_c.participant_id
+JOIN (select participant_id, institution_country_code from ecost2db.participant_details) p_d 
+on part.id=p_d.participant_id
+JOIN(SELECT id, group_id, entity_type from ecost2db.activity) act on part.activity_id=act.id
+JOIN (select id, financial_period_id from ecost2db.activity_group) a_g on act.group_id=a_g.id 
+JOIN (select id, actionId from ecostdb.instrument_FinancialPeriod) fp on a_g.financial_period_id=fp.id
+join ( select id, code from ecost2db.cost_action
+) ca on fp.actionId=ca.id
+join ecost2db.country co on co.code=p_d.institution_country_code
+left join ecost2db.grant gr on gr.id=act.id
+left join ecost2db.meeting mt on mt.id=act.id
+left join ecost2db.training_school ts on ts.id=act.id 
+left join (select event_id, min(start) as start_date, max(end) as end_date
+from ecost2db.event_session group by event_id) mt_ev on mt.event_id=mt_ev.event_id
+left join (select event_id, min(start) as start_date, max(end) as end_date
+from ecost2db.event_session group by event_id) ts_ev on ts.event_id=ts_ev.event_id 
+left join (select id, commitment_date from ecost2db.dissemination) diss
+on act.id=diss.id
+where e_c.state="paid" or e_c.state="approved"
+or e_c.state="submitted") All_expenses_B
+join
+(select * from ecost2db.country_affiliation
+) cob on All_expenses_B.country_id=cob.id
+WHERE year_instrument=2025) X_total
+where instrument_type not like "Oersa" and instrument_type not like "Dissemination"
+and participant_type not like "Meeting organiser" 
+and participant_type not like "School organiser" ) X1
+JOIN
+(
+SELECT user_id, institution_name, city, country_id, background, style, MIN(prio) AS prio FROM(
+SELECT A1.id AS user_id, institution_name, city, affiliation_id as country_id, 1 AS prio, sector, background,
+"new_style" AS style FROM(
+SELECT id, primary_professional_affiliation_id FROM ecost2db.user) A1
+JOIN
+(SELECT id, work_address_id
+from ecost2db.professional_affiliation) A2
+ON A1.primary_professional_affiliation_id=A2.id
+JOIN
+(SELECT id, organisation_id, country_code, city
+FROM ecost2db.organisation_address) A3
+ON A3.id=A2.work_address_id
+JOIN
+(SELECT id, NAME AS institution_name, organisation_sector_id, state,
+case when organisation_sector_id LIKE "ERC" then "International organisation"
+when organisation_sector_id LIKE "EUC" then "International organisation"
+when organisation_sector_id LIKE "IOC" then "International organisation"
+when organisation_sector_id LIKE "PRC" then "Business enterprise (small- or medium sized; SME)"
+when organisation_sector_id LIKE "PUB" then "Business enterprise (large)"
+when organisation_sector_id LIKE "REC" then "Governmental organisation or agency (national, regional or local)"
+when organisation_sector_id LIKE "OTH" then "Non-for profit organisation or association"
+when organisation_sector_id LIKE "HES" then "Higher education, research-performing & associated organisations"
+
+ELSE 0 END AS sector,
+case when organisation_sector_id LIKE "ERC" then "Government"
+when organisation_sector_id LIKE "EUC" then "Government"
+when organisation_sector_id LIKE "IOC" then "Government"
+when organisation_sector_id LIKE "PRC" then "Business"
+when organisation_sector_id LIKE "PUB" then "Business"
+when organisation_sector_id LIKE "REC" then "Government"
+when organisation_sector_id LIKE "OTH" then "Non-profit"
+when organisation_sector_id LIKE "HES" then "Research/Higher Education"
+ELSE 0 END AS background
+
+FROM ecost2db.organisation
+WHERE state not LIKE "LEGACY") A4
+ON A4.id=A3.organisation_id
+JOIN
+(SELECT CODE, affiliation_id
+FROM ecost2db.country) A5
+ON A5.code=A3.country_code
+union
+
+SELECT user_user_user_id AS user_id, NAME AS institution_name, city AS city, 
+country_country_country_id AS country_id, 2 AS prio, sector, background, "old_style" AS style
+FROM ecostdb.zzz_user_institution zi
+left JOIN (SELECT organisation_id, 
+case when type_id=2 then "Higher Education & Associated Organisations"
+when type_id=3 then "Government/Intergovernmental Organisations except Higher Education"
+when type_id=4 then "Business enterprise"
+when type_id=5 then "Private Non-Profit without market revenues, NGO"
+ELSE "Other" END AS sector,
+case when type_id=2 then "Research/Higher Education"
+when type_id=3 then "Government"
+when type_id=4 then "Business"
+when type_id=5 then "Non-profit"
+ELSE "Research/Higher Education" END AS background
+FROM ecostdb.zzz_organisation_OrganisationProperty
+) zo
+ON zi.organisation_id=zo.organisation_id
+WHERE is_primary=1 AND deleted=0) B1
+GROUP BY user_id) X2
+ON X2.user_id=X1.user_id
+GROUP BY background

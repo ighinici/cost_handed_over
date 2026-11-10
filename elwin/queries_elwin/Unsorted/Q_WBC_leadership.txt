@@ -1,0 +1,42 @@
+select code, subject, position, first_name, last_name,
+birth_year, gender_code, city, name_institution, email from(
+select * from(
+select * from(
+select * from(
+select user_user_user_id, position, nodeId, substring_index(nodeId, '.', 1) as nomination_action_id from ecostdb.nomination_nomination where (position like "MC_CHAIR"
+or position like "MC_VICECHAIR" or position like "STSM_CO" or position like "ACTION_SCIENCE_COMMUNICATION_MANAGER"
+or position like "GRANT_AWARDING_COORDINATOR")
+and activated=1 and expired=0 and deleted=0
+union
+select user_user_user_id, position, nodeId, nomination_action_id from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where position like "WG_LEADER" and expired=0 and deleted=0) XX1
+join
+(select id as idx, action_cgs_action_id as nomination_action_id from ecostdb.action_workgroup) XX2
+on nodeId=idx
+) A1
+join
+(select max(id) as maxida, user_user_user_id as usera, organisation_id as organ, 
+name as name_institution, city,
+country_country_country_id as countrya
+from ecostdb.user_institution
+where is_primary=1 and country_country_country_id=5
+group by user_user_user_id) A2
+on user_user_user_id=usera
+	
+ and nomination_action_id in(
+select id as idx
+from ecost2db.cost_action
+	where status_id=1)) B1
+join
+(select id as idb, code, subject from ecost2db.cost_action
+where status_id=1) B2
+on idb=nomination_action_id) C1
+join
+(select id as idc, title_id, first_name, last_name,
+gender_code, birth_year, primary_email_id from ecost2db.user) C2
+on idc=user_user_user_id) D1
+join
+(select id as idd, email from ecost2db.email) D2
+on idd=primary_email_id
+

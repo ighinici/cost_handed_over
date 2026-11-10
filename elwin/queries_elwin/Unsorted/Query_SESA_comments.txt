@@ -1,0 +1,27 @@
+SELECT proposal_id, calendar_id, expert_user_id, case when calendar_id<=6 then evaluation_question_category_id 
+ELSE evaluation_question_category_id -13
+end AS question,
+ mark, prompt, comment FROM(
+SELECT id as eval_id, calendar_id, proposal_id, user_id AS expert_user_id FROM ecostdb.sesa_Evaluation WHERE proposal_id IN(
+SELECT A1.id AS proposal_id FROM(
+select id, title, case when statusId=4 then "Not eligible" ELSE "Under evaluation" END AS status_proposal,
+assignedSO_userId FROM ecostdb.sesa_proposal
+WHERE assignedSO_userId IS NOT NULL) A1
+JOIN
+(SELECT id, CONCAT(first_name,' ',last_name) AS so_name
+FROM ecost2db.user) A2
+ON A2.id=A1.assignedSO_userId)
+AND type_id=1) eval
+JOIN
+(SELECT id, evaluation_id, evaluation_question_category_id, evaluation_mark_category_id-1 AS mark
+FROM ecostdb.sesa_EvaluationMark) mark
+ON mark.evaluation_id=eval.eval_id
+JOIN
+(SELECT evaluation_mark_id, evaluation_mark_comment_category_id, comment
+FROM ecostdb.sesa_EvaluationMarkComment) evalmark
+ON mark.id=evalmark.evaluation_mark_id
+JOIN
+(SELECT id, prompt
+FROM ecostdb.sesa_EvaluationMarkCommentCategory) categ
+ON evaluation_mark_comment_category_id=categ.id
+

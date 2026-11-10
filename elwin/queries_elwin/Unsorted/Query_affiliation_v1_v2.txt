@@ -1,0 +1,52 @@
+SELECT * FROM(
+SELECT user_id, institution_name, city, country_id, sector, style, MIN(prio) AS prio FROM(
+SELECT A1.id AS user_id, institution_name, city, affiliation_id as country_id, 1 AS prio, sector,
+"new_style" AS style FROM(
+SELECT id, primary_professional_affiliation_id FROM ecost2db.user) A1
+JOIN
+(SELECT id, work_address_id
+from ecost2db.professional_affiliation) A2
+ON A1.primary_professional_affiliation_id=A2.id
+JOIN
+(SELECT id, organisation_id, country_code, city
+FROM ecost2db.organisation_address) A3
+ON A3.id=A2.work_address_id
+JOIN
+(SELECT id, NAME AS institution_name, organisation_sector_id, state,
+case when organisation_sector_id LIKE "ERC" then "International organisation"
+when organisation_sector_id LIKE "EUC" then "International organisation"
+when organisation_sector_id LIKE "IOC" then "International organisation"
+when organisation_sector_id LIKE "PRC" then "Business enterprise (small- or medium sized; SME)"
+when organisation_sector_id LIKE "PUB" then "Business enterprise (large)"
+when organisation_sector_id LIKE "REC" then "Governmental organisation or agency (national, regional or local)"
+when organisation_sector_id LIKE "OTH" then "Non-for profit organisation or association"
+when organisation_sector_id LIKE "HES" then "Higher education, research-performing & associated organisations"
+
+ELSE 0 END AS sector
+FROM ecost2db.organisation
+WHERE state not LIKE "LEGACY") A4
+ON A4.id=A3.organisation_id
+JOIN
+(SELECT CODE, affiliation_id
+FROM ecost2db.country) A5
+ON A5.code=A3.country_code
+union
+
+SELECT user_user_user_id AS user_id, NAME AS institution_name, city AS city, 
+country_country_country_id AS country_id, 2 AS prio, sector, "old_style" AS style
+FROM ecostdb.zzz_user_institution zi
+left JOIN (SELECT organisation_id, 
+case when type_id=2 then "Higher Education & Associated Organisations"
+when type_id=3 then "Government/Intergovernmental Organisations except Higher Education"
+when type_id=4 then "Business enterprise"
+when type_id=5 then "Private Non-Profit without market revenues, NGO"
+ELSE "Other" END AS sector
+FROM ecostdb.zzz_organisation_OrganisationProperty
+) zo
+ON zi.organisation_id=zo.organisation_id
+WHERE is_primary=1 AND deleted=0) B1
+GROUP BY user_id) C1
+JOIN
+(SELECT id, NAME
+FROM ecost2db.country_affiliation) C2
+ON C2.id=country_id

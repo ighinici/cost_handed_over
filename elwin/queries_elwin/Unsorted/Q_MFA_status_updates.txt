@@ -1,0 +1,62 @@
+SELECT * FROM
+(SELECT id, CODE, start_date, end_date FROM ecost2db.cost_action) acts
+join
+(SELECT id, actionId FROM ecostdb.action_reportFA) fas
+ON acts.id=fas.actionId
+join
+(
+SELECT objectId, min(modifyOn) AS date_status_1 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=1
+group by objectId) A1
+ON fas.id=A1.objectId
+LEFT JOIN
+(
+SELECT objectId, min(modifyOn) AS date_status_2 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=2
+group by objectId) A2
+ON fas.id=A2.objectId
+LEFT JOIN
+(
+SELECT objectId, max(modifyOn) AS date_status_3 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=3
+group by objectId) A3
+ON fas.id=A3.objectId
+LEFT join
+(
+SELECT objectId, max(modifyOn) AS date_status_4 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=4
+group by objectId) A4
+ON fas.id=A4.objectId
+LEFT join
+(
+SELECT objectId, min(modifyOn) AS date_status_5 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=5
+group by objectId) A5
+ON fas.id=A5.objectId
+LEFT join
+(
+SELECT objectId, max(modifyOn) AS date_status_6 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=6
+group by objectId) A6
+ON fas.id=A6.objectId
+LEFT join
+(
+SELECT objectId, max(modifyOn) AS date_status_7 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=7
+group by objectId) A7
+ON fas.id=A7.objectId
+LEFT join
+(
+SELECT objectId, max(modifyOn) AS date_status_8 FROM ecostdb.common_Workflow
+WHERE objectName LIKE "BM_reporting_MFA_entity_FA"
+AND statusIdafter=8
+group by objectId) A8
+ON fas.id=A8.objectId
+ORDER BY start_date, code

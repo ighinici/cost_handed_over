@@ -1,0 +1,27 @@
+select NAME, (Country_actions/All_actions)*100 AS perc_actions from(
+select NAME, count(distinct action_id) as Country_actions from(
+select nom_mc.id as id_nom, nom_mc.action_id as action_id, nom_mc.country_id as id_country, co.name as name from(
+select id, substring_index(nodeId,'.',1) as action_id,
+substring_index(nodeId,'.',-1) as country_id, user_user_user_id from ecostdb.nomination_nomination
+where position like "MC_DELEGATE" and deleted=0 and expired=0) nom_mc
+JOIN 
+(select id, name from ecost2db.country_affiliation
+WHERE is_itc=1) co on nom_mc.country_id=co.id
+join ecost2db.cost_action ca on nom_mc.action_id=ca.id
+where year(ca.end_date)>=2022 AND ca.code NOT LIKE "IG%"
+union
+select nom_wg.id as id_nom, awg.action_cgs_action_id
+ as action_id, usi.country_country_country_id as id_country, co.name as name from(
+select * from ecostdb.nomination_nomination
+where position like "WG_MEMBER" and deleted=0 and expired=0) nom_wg
+join ecostdb.action_workgroup awg on awg.id=nom_wg.nodeId
+join ecostdb.user_institution usi on nom_wg.user_user_user_id=usi.user_user_user_id
+join (select id, name from ecost2db.country_affiliation
+WHERE is_itc=1) co on usi.country_country_country_id=co.id
+join ecost2db.cost_action ca on awg.action_cgs_action_id=ca.id
+where usi.is_primary=1 and usi.deleted=0
+and year(ca.end_date)>=2022  AND ca.code NOT LIKE "IG%") All_nominations
+GROUP BY name) Country_involvement
+join
+(select count(*) as All_actions from ecost2db.cost_action
+where code not like "IG%" and YEAR(end_date)>=2022) All_Action

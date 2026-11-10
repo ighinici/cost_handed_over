@@ -1,0 +1,17 @@
+SELECT AVG(amount_follow_up) FROM( 
+SELECT ca.id AS action_id, coalesce(SUM(amount),0) as amount_follow_up FROM(
+SELECT * FROM ecostdb.action_reportProposals WHERE deleted=0
+AND ProposalResult=3) props
+JOIN
+ecostdb.action_reportAdditionalOutputs ao
+ON ao.id=props.reportAOid
+JOIN
+ecostdb.action_reportFAsections fas
+ON fas.id=ao.reportFAid
+right JOIN
+ecost2db.cost_action ca
+ON ca.id=fas.actionId
+WHERE YEAR(ca.end_date)=2022 AND CODE NOT LIKE "IG%"
+GROUP BY ca.id) T_Comp
+
+ 

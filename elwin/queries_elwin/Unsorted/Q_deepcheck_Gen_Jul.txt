@@ -1,0 +1,54 @@
+SELECT * FROM(
+SELECT id, NAME AS name_event, entity_type, reference_number, group_id  FROM ecost2db.activity
+where id like "6b3f471c-2e09-4b52-9a30-3b2f7f696db0"
+or id like "24f08911-4ed8-48c3-a2df-0b09cbcf2b02"
+or id like "f29f4286-dba2-4ec9-9312-9fcf7d7af47c"
+or id like "049ac742-1fa3-4780-9220-5c15f953510d"
+or id like "6dff4795-2c33-4f5b-b687-8050bce02306"
+or id like "ed72966c-e46e-4629-bfe1-260a38c29c05"
+or id like "c145d589-bf24-42d1-b393-6cbbdfdd668d"
+or id like "dff37315-4f39-4abd-ad37-49a16afba0de"
+or id like "00199ae7-d515-4839-a31d-d54095c2fe94"
+or id like "18cf9a8f-3831-4d37-8179-717074877853"
+or id like "a34f8c3d-bc6d-4812-a834-81361f865067"
+or id like "e0961029-7c66-485c-aa5f-5227530092d2") act
+JOIN
+(SELECT id, financial_period_id
+FROM ecost2db.activity_group) actg
+ON actg.id=act.group_id
+JOIN
+(SELECT id, actionId, periodNumber
+FROM ecostdb.instrument_FinancialPeriod where year(endDate)=2023) fp
+ON fp.id=actg.financial_period_id
+JOIN
+(SELECT id, CODE AS action_code, SUBJECT, start_date AS action_start, end_date AS action_end
+FROM ecost2db.cost_action) ca
+ON ca.id=fp.actionId
+JOIN
+(SELECT id, event_id FROM ecost2db.meeting
+UNION
+SELECT id, event_id FROM ecost2db.training_school) mts
+ON mts.id=act.id
+JOIN
+(SELECT id, country_id, venue, city, TYPE AS event_type FROM ecost2db.event) evt
+ON evt.id=mts.event_id 
+JOIN
+(SELECT event_id, date(MIN(START)) AS start_date, date(MAX(END)) AS end_date
+FROM ecost2db.event_session GROUP BY event_id) evt_session
+ON evt_session.event_id=evt.id
+JOIN
+(SELECT id, user_id, activity_id, participation_type FROM ecost2db.participant) part
+ON part.activity_id=act.id
+JOIN
+(SELECT participant_id, user_first_name, user_last_name, institution_name, institution_city, institution_address, institution_country_code
+FROM ecost2db.participant_details
+) pd
+ON pd.participant_id=part.id
+left JOIN
+(SELECT id, is_attending FROM ecost2db.event_participant) evpar
+ON evpar.id=part.id
+LEFT JOIN
+(SELECT participant_id, max(eligibility) AS eligibility
+FROM ecost2db.event_session_participant
+GROUP BY participant_id) evsespart
+ON evsespart.participant_id=part.id

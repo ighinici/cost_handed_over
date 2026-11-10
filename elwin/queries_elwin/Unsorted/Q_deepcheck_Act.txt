@@ -1,0 +1,49 @@
+SELECT action_code, periodNumber, name_event, entity_type, event_type, venue, city, country_id AS country_event,
+user_first_name, user_last_name, institution_name, institution_city, institution_address, institution_country_code,
+name_country, affiliation_category_code, attended  FROM(
+SELECT id, NAME AS name_event, entity_type, reference_number, group_id  FROM ecost2db.activity) act
+JOIN
+(SELECT id, financial_period_id
+FROM ecost2db.activity_group) actg
+ON actg.id=act.group_id
+JOIN
+(SELECT id, actionId, periodNumber
+FROM ecostdb.instrument_FinancialPeriod) fp
+ON fp.id=actg.financial_period_id
+JOIN
+(SELECT id, CODE AS action_code, SUBJECT, start_date, end_date
+FROM ecost2db.cost_action
+		WHERE CODE LIKE "CA20120") ca
+ON ca.id=fp.actionId
+JOIN
+(SELECT id, event_id FROM ecost2db.meeting
+UNION
+SELECT id, event_id FROM ecost2db.training_school) mts
+ON mts.id=act.id
+JOIN
+(SELECT id, country_id, venue, city, TYPE AS event_type FROM ecost2db.event) evt
+ON evt.id=mts.event_id 
+JOIN
+(SELECT id, user_id, activity_id FROM ecost2db.participant) part
+ON part.activity_id=act.id
+left JOIN
+(SELECT participant_id, user_first_name, user_last_name, institution_name, institution_city, institution_address, institution_country_code
+FROM ecost2db.participant_details) pd
+ON pd.participant_id=part.id
+LEFT JOIN
+(SELECT id, is_attending, case when responded_at IS NOT NULL then 1 ELSE 0 END AS has_responded
+FROM ecost2db.event_participant) evpart
+ON part.id=evpart.id
+LEFT JOIN
+(SELECT participant_id, max(attended) AS attended
+FROM ecost2db.participant_attendance
+GROUP BY participant_id) attend
+ON attend.participant_id=part.id
+LEFT JOIN
+(SELECT code, affiliation_id FROM ecost2db.country) cou
+ON cou.code=institution_country_code
+LEFT JOIN
+(SELECT id, NAME AS name_country, affiliation_category_code
+FROM ecost2db.country_affiliation) coa
+ON coa.id=cou.affiliation_id
+WHERE is_attending=1

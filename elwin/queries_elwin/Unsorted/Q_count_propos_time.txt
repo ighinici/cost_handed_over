@@ -1,0 +1,31 @@
+select * from(
+select proposal_id, count(*) as participants, submitted, dateCreated from(
+select * from(
+select proposal_id, userId, participationType_id, submitted, dateCreated, collection_EndDate,
+date(coalesce(invitation_accepted_date,dateCreated)) as participation_date from(
+select proposal_id, userId, participationType_id, invitation_accepted_date
+from ecostdb.sesa_Participant
+where statusId=5 and deleted=0) A1
+join
+(select id as ida, dateCreated, calendar_id,
+case when (statusId=1 or statusId=12) then 0
+else 1 end as submitted
+from ecostdb.sesa_proposal
+	where calendar_id=13) A2
+on proposal_id=ida
+JOIN (SELECT id, collection_EndDate
+FROM ecostdb.sesa_calendar) A3
+ON A2.calendar_id=A3.id
+
+) T1
+	where datediff(collection_EndDate,participation_date)>=254
+) T2
+group by proposal_id) T3
+JOIN
+(SELECT id, firstname, lastname, 
+institution_name, institution_city, institution_CountryId, proposal_id AS prop_id
+FROM ecostdb.sesa_Participant
+WHERE participationType_id=1) T4
+ON prop_id=proposal_id
+where participants>=7
+ORDER BY proposal_id

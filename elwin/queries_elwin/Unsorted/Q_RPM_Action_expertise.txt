@@ -1,0 +1,39 @@
+SELECT user_user_user_id AS user_id, first_name, last_name,
+POSITION, CODE, action_title, end_date FROM(
+SELECT user_user_user_id, 
+substring_index(nodeId, '.', 1) AS nomination_country_id,
+substring_index(nodeId, '.', -1) AS nomination_field_id 
+FROM ecostdb.nomination_nomination
+WHERE position LIKE "REVIEW_PANEL_MEMBER"
+AND deleted=0 AND expired=0
+AND id>469000) rpm
+JOIN
+(SELECT id, first_name, last_name FROM ecost2db.user) users
+ON users.id=rpm.user_user_user_id
+join
+(SELECT user_id, POSITION, nomination_action_id FROM(
+select user_user_user_id as user_id, position, nodeId, substring_index(nodeId, '.', 1) as nomination_action_id
+, 0 as nomination_country_id from ecostdb.nomination_nomination where (position like "MC_CHAIR"
+or position like "MC_VICECHAIR" or position like "STSM_CO" or position like "ACTION_SCIENCE_COMMUNICATION_MANAGER"
+or position like "GRANT_AWARDING_COORDINATOR")
+and expired=0 and deleted=0
+union
+select user_user_user_id as user_id, position, nodeId, nomination_action_id, 0 as nomination_country_id from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where (position like "WG_LEADER")
+and expired=0 and deleted=0) XX1
+join
+(select id as idx, action_cgs_action_id as nomination_action_id from ecostdb.action_workgroup) XX2
+on nodeId=idx
+union
+select user_user_user_id as user_id, position, nodeId,
+substring_index(nodeId, '.', 1) as nomination_action_id, substring_index(nodeId, '.', -1) as nomination_country_id  
+from ecostdb.nomination_nomination
+where position like "MC_DELEGATE"
+and deleted=0 and expired=0) YY) T1
+ON rpm.user_user_user_id=T1.user_id
+JOIN
+(SELECT id, CODE, SUBJECT AS action_title, end_date
+FROM ecost2db.cost_action) acts
+ON acts.id=nomination_action_id
+

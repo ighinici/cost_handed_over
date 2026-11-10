@@ -1,0 +1,62 @@
+SELECT * FROM(
+SELECT id, NAME AS name_event, entity_type, reference_number, group_id  FROM ecost2db.activity) act
+JOIN
+(SELECT id, financial_period_id
+FROM ecost2db.activity_group) actg
+ON actg.id=act.group_id
+JOIN
+(SELECT id, actionId, periodNumber
+FROM ecostdb.instrument_FinancialPeriod) fp
+ON fp.id=actg.financial_period_id
+JOIN
+(SELECT id, CODE AS action_code, SUBJECT, start_date AS action_start, end_date AS action_end
+FROM ecost2db.cost_action
+WHERE CODE LIKE "CA21104") ca
+ON ca.id=fp.actionId
+JOIN
+(SELECT id, event_id FROM ecost2db.meeting
+UNION
+SELECT id, event_id FROM ecost2db.training_school) mts
+ON mts.id=act.id
+JOIN
+(SELECT id, country_id, venue, city, TYPE AS event_type FROM ecost2db.event) evt
+ON evt.id=mts.event_id 
+JOIN
+(SELECT event_id, date(MIN(START)) AS start_date, date(MAX(END)) AS end_date
+FROM ecost2db.event_session GROUP BY event_id) evt_session
+ON evt_session.event_id=evt.id
+JOIN
+(SELECT id, user_id, activity_id, participation_type FROM ecost2db.participant
+WHERE participation_type NOT LIKE "local_organizer") part
+ON part.activity_id=act.id
+left JOIN
+(SELECT participant_id, user_first_name, user_last_name, institution_name, institution_city, institution_address, institution_country_code
+FROM ecost2db.participant_details
+) pd
+ON pd.participant_id=part.id
+left JOIN
+(SELECT id, is_attending, responded_at FROM ecost2db.event_participant) evpar
+ON evpar.id=part.id
+LEFT JOIN
+(SELECT participant_id, max(eligibility) AS eligibility
+FROM ecost2db.event_session_participant
+GROUP BY participant_id) evsespart
+ON evsespart.participant_id=part.id
+LEFT JOIN
+(SELECT id, first_name, last_name
+FROM ecost2db.user) users
+ON part.user_id=users.id
+left JOIN
+(SELECT user_id, 1 AS MC_member FROM(
+select user_user_user_id as user_id, position, nodeId,
+substring_index(nodeId, '.', 1) as nomination_action_id, substring_index(nodeId, '.', -1) as nomination_country_id  
+from ecostdb.nomination_nomination
+where position like "MC_DELEGATE"
+and deleted=0 and expired=0) X1
+WHERE nomination_action_id=1527) c_acts
+ON c_acts.user_id=part.user_id
+LEFT JOIN
+(SELECT participant_id, MAX(attended) AS attended
+FROM ecost2db.participant_attendance
+GROUP BY participant_id) attend
+ON attend.participant_id=part.id

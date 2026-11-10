@@ -1,0 +1,77 @@
+#this is a query for decentralized events (meetings and training schools). select through manipulating action code (line 30)
+
+SELECT action_code, COUNT(*) AS invited, SUM(attendance) AS attended, SUM(was_reimbursed) AS reimbursed FROM(
+select action_code, name as name_event,
+start_event,
+end_event, user_id,
+participant_first_name,
+participant_last_name,
+participant_gender,
+institution_name,
+institution_city,
+institution_country_code,
+attendance,
+case when total_amount is NULL then 0
+else 1 end as was_reimbursed,
+total_amount as amount_reimbursement
+ from(
+select * from(
+select * from(
+select * from(
+select * from(
+select * from(
+select id as activity_id, group_id,
+name from ecost2db.activity
+) Activities
+JOIN
+(select * FROM(
+SELECT id, SUBSTRING(NAME,5,7) AS action_code FROM ecost2db.activity_group
+WHERE name LIKE "AGA-%") F1
+	WHERE action_code LIKE "CA23150"
+) grp
+ON grp.id=Activities.group_id
+join
+(select id as idm, 
+event_id from ecost2db.meeting
+) Meeting
+on activity_id=idm) Aggregate_I
+join
+(select event_id as id_event, 
+min(start) as start_event,
+max(end) as end_event
+from ecost2db.event_session
+group by id_event ) Event_details
+on event_id=id_event) Aggregate_II
+join
+(select id as id_participant, 
+user_id, 
+activity_id as act_id from
+ecost2db.participant
+WHERE id NOT IN
+(SELECT participant_id FROM ecost2db.participant_details
+WHERE institution_name LIKE "Cost Association")) Participant
+on activity_id=act_id) Aggregate_III
+left join
+(select participant_id as part_id,  
+user_first_name as participant_first_name, 
+user_last_name as participant_last_name,
+user_gender_code as participant_gender,
+institution_name,
+institution_city,
+institution_country_code
+from ecost2db.participant_details
+) Parts_details
+on id_participant=part_id) Aggregate_IV
+left join
+(select participant_id as part_ida,
+max(attended) as attendance
+from ecost2db.participant_attendance
+group by participant_id) Attendance
+on id_participant=part_ida
+) Aggregate_V
+left join
+(select participant_id as part_idb, total_amount
+from ecost2db.expenses_claim) Claim
+on id_participant=part_idb
+) T1
+GROUP BY action_code

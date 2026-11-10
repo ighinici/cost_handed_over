@@ -1,0 +1,57 @@
+select distinct 
+code as action_code, subject as action_title, 
+date(start_date) as action_start_date, date(end_date) as action_end_date,
+position,
+case when title_id=1 then "Dr"
+when title_id=2 then "Mr"
+when title_id=3 then "Ms"
+when title_id=4 then "Prof"
+end as title, first_name, last_name, gender_code as gender, birth_year,
+email, institution_name, city, coa.name as country
+ from(
+select user_user_user_id as user_id, position, nodeId, nomination_action_id from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where position like "WG_MEMBER" and expired=0 and deleted=0) wgl
+join
+(select id as idx, action_cgs_action_id as nomination_action_id 
+from ecostdb.action_workgroup) wgs
+on nodeId=idx
+) wgmembers
+join
+(select id, code, subject, start_date, end_date from ecost2db.cost_action
+where status_id=1) ca
+on ca.id=nomination_action_id
+join(select id, title_id, first_name, last_name,
+gender_code, birth_year, primary_email_id from ecost2db.user) users
+on users.id=wgmembers.user_id
+join
+(select id, email from ecost2db.email) ema
+on ema.id=users.primary_email_id
+join
+(SELECT user_id, institution_name, city, country_id, MIN(prio) AS prio FROM(
+SELECT A1.id AS user_id, institution_name, city, affiliation_id as country_id, 1 AS prio FROM(
+SELECT id, primary_professional_affiliation_id FROM ecost2db.user) A1
+JOIN
+(SELECT id, work_address_id
+from ecost2db.professional_affiliation) A2
+ON A1.primary_professional_affiliation_id=A2.id
+JOIN
+(SELECT id, organisation_id, country_code, city
+FROM ecost2db.organisation_address) A3
+ON A3.id=A2.work_address_id
+JOIN
+(SELECT id, NAME AS institution_name, organisation_sector_id, state
+FROM ecost2db.organisation) A4
+ON A4.id=A3.organisation_id
+JOIN
+(SELECT CODE, affiliation_id
+FROM ecost2db.country) A5
+ON A5.code=A3.country_code
+union
+SELECT user_user_user_id AS user_id, NAME AS institution_name, city AS city, country_country_country_id AS country_id, 2 AS prio
+FROM ecostdb.zzz_user_institution
+WHERE is_primary=1 AND deleted=0) B1
+GROUP BY user_id) institutions
+on institutions.user_id=users.id
+join(select id, name from ecost2db.country_affiliation) coa
+on coa.id=institutions.country_id

@@ -1,0 +1,38 @@
+select * from(
+select * from(
+select user_user_user_id as user_id, position, nodeId, substring_index(nodeId, '.', 1) as nomination_action_id
+, 0 as nomination_country_id from ecostdb.nomination_nomination where (position like "MC_CHAIR"
+or position like "MC_VICECHAIR" or position like "STSM_CO" or position like "ACTION_SCIENCE_COMMUNICATION_MANAGER"
+or position like "GRANT_AWARDING_COORDINATOR")
+and expired=0 and deleted=0
+union
+select user_user_user_id as user_id, position, nodeId, nomination_action_id, 0 as nomination_country_id from(
+select user_user_user_id, position, nodeId from ecostdb.nomination_nomination
+where (position like "WG_LEADER" or position like "WG_MEMBER")
+and expired=0 and deleted=0) XX1
+join
+(select id as idx, action_cgs_action_id as nomination_action_id from ecostdb.action_workgroup) XX2
+on nodeId=idx
+union
+select user_user_user_id as user_id, position, nodeId,
+substring_index(nodeId, '.', 1) as nomination_action_id, substring_index(nodeId, '.', -1) as nomination_country_id  
+from ecostdb.nomination_nomination
+where position like "MC_DELEGATE"
+and deleted=0 and expired=0
+union
+select user_user_user_id as user_id, position, nodeId,
+substring_index(nodeId, '.', 1) as nomination_action_id, substring_index(nodeId, '.', -1) as nomination_country_id 
+from ecostdb.nomination_nomination
+where position like "MC_SUPPLEANT"
+and deleted=0 and expired=0
+union
+select user_user_user_id as user_id, position, nodeId,
+substring_index(nodeId, '.', 1) as nomination_action_id, substring_index(nodeId, '.', -1) as nomination_country_id 
+from ecostdb.nomination_nomination
+where position like "MC_SUPPLEANT"
+and expired=1 and year(endDate)=2021 and month(endDate)=11) T1
+where nomination_action_id in
+(select id from ecost2db.cost_action where code not like "IG%" and year(end_date)>=2022)) T3
+join (select user_user_user_id, name_institution from ecostdb.user_institution
+where is_primary=1 and deleted=0 and city like "Leeds") T4
+on user_user_user_id=user_id

@@ -1,0 +1,22 @@
+SELECT id_subfield, COUNT(*) AS parts FROM(
+select user_user_user_id as user_id, position, nodeId,
+substring_index(nodeId, '.', 1) as nomination_action_id, substring_index(nodeId, '.', -1) as nomination_country_id, startDate
+from ecostdb.nomination_nomination
+where position like "MC_DELEGATE"
+) MCD
+JOIN
+(SELECT id, CODE, start_date AS mcdate FROM ecost2db.cost_action
+WHERE CODE LIKE "CA17108") ca
+ON ca.id=nomination_action_id
+JOIN
+(SELECT user_id, classification_research_area_id FROM ecostdb.user_ResearchArea
+WHERE confidence_level LIKE "core") T3
+ON MCD.user_id=T3.user_id
+JOIN
+(SELECT id, classification_science_subfield_id AS id_subfield
+FROM ecostdb.classification_ResearchArea) T4
+ON T3.classification_research_area_id=T4.id
+WHERE startDate<mcdate
+GROUP BY id_subfield
+ORDER BY id_subfield
+

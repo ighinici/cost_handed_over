@@ -1,0 +1,33 @@
+SELECT AVG(perc_nom) FROM(
+SELECT NAME, AVG(nominated) AS perc_nom FROM(
+SELECT CODE, NAME, COALESCE(nominated,0) AS nominated FROM(
+SELECT id, CODE, start_date FROM ecost2db.cost_action
+	WHERE YEAR(start_date)>=2022 and YEAR(start_date)<=2024 AND CODE NOT LIKE "IG%") A1
+JOIN
+(SELECT proposal_id, action_number FROM ecostdb.sesa_proposedAction) A2
+ON A2.action_number=A1.code
+JOIN
+(SELECT DISTINCT proposal_id, institution_CountryId
+FROM ecostdb.sesa_Participant
+WHERE statusId=5 AND deleted=0) A3
+ON A3.proposal_id=A2.proposal_id
+JOIN
+(SELECT id, NAME
+FROM ecost2db.country_affiliation
+WHERE affiliation_category_code LIKE "CCM" OR
+affiliation_category_code LIKE "CFM") A4
+ON A4.id=A3.institution_CountryId
+left JOIN
+(SELECT DISTINCT nomination_action_id, nomination_country_id, 1 AS nominated FROM
+(SELECT substring_index(nodeId, '.', 1) as nomination_action_id,
+substring_index(nodeId, '.', -1) as nomination_country_id,
+startDate AS del_start
+FROM ecostdb.nomination_nomination 
+WHERE position LIKE "MC_DELEGATE") AA1
+JOIN
+(SELECT id, start_date AS mc_start FROM ecost2db.cost_action
+WHERE YEAR(start_date)>=2022 and YEAR(start_date)<=2024 AND CODE NOT LIKE "IG%") AA2
+ON AA2.id=AA1.nomination_action_id
+WHERE del_start<mc_start) A5
+ON A5.nomination_action_id=A1.id AND A5.nomination_country_id=A4.id) T1
+GROUP BY NAME) T2
