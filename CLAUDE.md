@@ -1,0 +1,49 @@
+# COST e-COST database: working notes for query sessions
+
+This folder documents two MySQL databases of the COST Association's e-COST platform and holds an archive of existing queries. The user (data and impact analysis) will ask for SQL queries here, run them in HeidiSQL/DBeaver against a nightly clone, and cannot be reached by Claude through a live connection. **Claude has no database access: every query is untested until the user runs it.** Say so when delivering one.
+
+- `ecostdb` = **v1** (older: Open Call/SESA, MFA reports, financial periods, grant agreements, all MC/WG nominations, historic instruments and money).
+- `ecost2db` = **v2** (current: Actions, users, affiliations, activities, participants, claims, grants).
+- No declared FK crosses v1 and v2, so v1↔v2 joins are conventions; but 22 v2 **views** (`reference/VIEWS.md`) already bridge them (financial periods, MC delegates, Action roles) and should be preferred.
+
+## Before writing any query (do this in order)
+1. Read `reference/CONTEXT.md` (short rules). Skim `reference/GLOSSARY.md` for any term in the request.
+2. Find the right chain in `reference/JOIN_GUIDE.md` (verified join columns for Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting).
+3. Look up **every table you use**: `python3 -I tools/check_query.py --table <name>`, or `--find <column fragment>`. Never guess a column name; v1 spelling is irregular (`selectedExpert_id`, `user_user_user_id`, `action_cgs_action_id`).
+4. Prefer the platform's v2 views where they exist (`reference/VIEWS.md`). Check `reference/queries/` for a similar building block (files 01-08) and `elwin/`, `elma/`, `dev/` for an existing real query. Reuse the pattern; do not copy blindly (see "Known broken").
+5. Write the query, then **validate it**: `python3 -I tools/check_query.py path/to/query.sql`. Fix every ✗. Treat ! (sensitive columns) as a prompt to justify or remove the column.
+6. Deliver with: the SQL, the assumptions made (which country, snapshot vs current flags, which states counted, date definition), what is unverified, and how to sanity-check the result (e.g. a total that should match a known report).
+
+## File map
+See `README.md` (every file and folder, with the input material). Source of truth for findings: `reference/JOIN_GUIDE.md` (joins, value lists, overlap) and `reference/CONTEXT.md` (rules). Raw probe results: `misc_info/probe_query_results/<probe>.csv`; never copy them into docs (they contain personal data).
+
+Extract the handover text with Python's `zipfile` (`elwin/Handover.docx`; read only).
+
+## Conventions
+- Qualify tables with the database (`ecost2db.user`, `ecostdb.nomination_nomination`).
+- The server is **MySQL 8.x** (a platform view uses `ROW_NUMBER() OVER`), so window functions, CTEs and `JSON_EXTRACT` are fine. The exact minor version has not been recorded.
+- The user's client treats a blank-line/`;`-separated file as a script: put one statement per block, end with `;`, and tell them to run statements separately (a pasted multi-statement block caused error 1064 once).
+- `grant` is a reserved word: `ecost2db.grant` works as qualified (existing queries do this); use `` `grant` `` when unqualified. Same for the `event_session` column `` `end` ``.
+- Group and count people once: `user.duplicate_of_id IS NULL AND user.is_deleted IS NULL`.
+- State claim states explicitly (`submitted`, `approved`, `paid`); different existing queries take different sets.
+- Country: KPIs use the **affiliation** country (`country_affiliation`, via the organisation address), not the user's personal country. Say which one a query uses.
+- Date window for Actions: "ongoing in a period" logic is in `reference/queries/05_kpi_building_blocks.sql` (financial year runs 1 Nov - 31 Oct).
+- Exclude Innovator Grant Actions (`cost_action.domain_id = 13`) from KPI-style queries unless asked otherwise.
+
+## Privacy
+Output lists of people (names, e-mails, birth years) only when the request needs them. Never select bank, password, 2FA, token, phone or VAT columns (marked ⚠ in `COLUMNS_*.md`) unless the task requires it, and never include them in outputs, notes or commits. Do not put real personal data from query results into these docs.
+
+## Known broken in the query archive (not fixed; fixing was not requested)
+- 12 files in `elwin/queries_elwin/Unsorted/` use `ecostdb.user_institution` (use `zzz_user_institution`); `NUTS_codes.txt` also uses `ecostdb.organisation_Organisation` (use `zzz_organisation_Organisation`).
+- `Action_invit`, `Q_deepcheck_Act`, `Q_deepcheck_Gen`, `Q_deepcheck_Gen_Jul` select `event_participant.is_attending`; the column is `response`.
+- Other archive files pass the column check (names only; logic not verified).
+
+## Open questions
+The open probes and their status are in the header of `reference/queries/07_schema_probes.sql`. Still open: `meeting.mc_decision` codes 1-5; nodes of `MC_IP_COUNTRY`, `MC_NN_COUNTRY`, `MC_NON_COST_PARTICIPANT`; why the stored YRI flag deviates for about 5% of boundary rows. Official YRI definition: `year − birth_year <= 40` (CONTEXT rule 32).
+
+## Keeping the docs current
+- Record each finding in one place only (`JOIN_GUIDE.md` or `CONTEXT.md`); other files point to it. A probe conclusion names its population (full or sample) before it is recorded.
+- Run `python3 -I tools/check_all.py` after any doc or query edit; it must print no ✗.
+- If the user supplies refreshed files in `schema/`: run `python3 -I tools/build_reference.py` (regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY`, `VIEW_DEFINITIONS`), then re-validate `reference/queries/*.sql` with `tools/check_query.py` and re-read `JOIN_GUIDE.md` and `VIEWS.md` for changed tables. Last diff (17 Nov → 7 Dec): v2 `user_sanction`, `profile_merge_request.mode`; v1 `sesa_EvaluationResolution`, `sesa_Evaluation.resolution_id`, four `sesa_calendar` dates.
+- When the user answers a probe, record the answer in `JOIN_GUIDE.md`/`CONTEXT.md`, close the item above, and remove the corresponding caveat from the queries.
+- New reusable queries the user approves go in `reference/queries/` with the next number.

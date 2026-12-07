@@ -1,0 +1,95 @@
+# COST e-COST databases: documentation and query archive
+
+This folder documents two MySQL databases of the COST Association's e-COST platform and holds an archive of existing queries. It is the working base for writing new SQL (run in HeidiSQL/DBeaver against a nightly clone).
+
+- `ecostdb` = **v1** (older: Open Call/SESA, MFA reports, financial periods, grant agreements, all MC/WG nominations, historic instruments and money).
+- `ecost2db` = **v2** (current: Actions, users, affiliations, activities, participants, claims, grants, plus 22 views that bridge v1 and v2).
+
+> **No query in this folder has been run against the database by Claude.** Everything is checked only statically (table and column names, against the schema exports). Run each statement separately and sanity-check totals.
+
+**Where to start:** `CLAUDE.md` (the working procedure for query sessions), then `reference/CONTEXT.md` and `reference/JOIN_GUIDE.md`.
+
+---
+
+## 1. Files created in this project
+
+### Root
+| File | What it does |
+|---|---|
+| `README.md` | This file. |
+| `CLAUDE.md` | Instructions that Claude Code reads automatically at the start of each session: the ordered steps for writing a query, conventions (MySQL 8, one statement per block, claim states, affiliation country, Innovator Grant exclusion), privacy rules, the list of known-broken archive queries, the open questions and how to keep the docs current. |
+| `DB_MAP.md` | Overview of both databases: domains, the most used tables, links between v1 and v2, ERD summaries (§8), column update (§9) and a one-table log of what each probe round of 7 Dec 2026 settled (§10-11). |
+
+### `reference/` (documentation)
+| File | What it does |
+|---|---|
+| `CONTEXT.md` | The rules and gotchas (33 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
+| `JOIN_GUIDE.md` | Verified join columns for each chain (Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting), code and value lists, v1/v2 overlap findings, group kinds, sensitive columns. |
+| `GLOSSARY.md` | Terms, acronyms, lookup values (grant types, statuses, affiliation categories, positions), claim workflows, the official YRI definition. |
+| `VIEWS.md` | The 22 v2 views, what each is for, reusable logic from them (positions, `nodeId`, statistics), and the platform's own rules. |
+| `VIEW_DEFINITIONS.md` | *(generated)* The cleaned SQL of every view. |
+| `FK_RELATIONSHIPS.md` | Declared foreign keys at table level, grouped by domain, from the ERDs. |
+| `FK_COLUMN_MAP.md` | *(generated)* For every declared FK, the implementing column (read from the database for both v1 and v2). |
+| `COLUMNS_ecost2db.md`, `COLUMNS_ecostdb.md` | *(generated)* Every table and column with its type; ★ = used by an existing query, ⚠ = sensitive. Search with grep; do not read whole. |
+| `SCHEMA_INVENTORY.md` | *(generated)* All 402 tables grouped by prefix. |
+
+### `reference/queries/` (building-block queries, all validated statically)
+| File | What it holds |
+|---|---|
+| `00_schema_checks.sql` | Sanity checks of the schema and basic counts. |
+| `01_actions_and_membership.sql` | Actions, MC delegates, leadership, MC countries. |
+| `02_user_affiliation.sql` | User → affiliation → organisation → country. |
+| `03_activities_participants_claims.sql` | Activities, participants, claims, snapshot flags, the v1/v2 de-duplication rule. |
+| `04_open_call_sesa.sql` | Open Call / SESA proposals and evaluations. |
+| `05_kpi_building_blocks.sql` | KPI patterns, including "Action ongoing in a period" (financial year 1 Nov - 31 Oct). |
+| `06_grants_and_claim_detail.sql` | Grants, STSM, honoraria, claim items, host country from `extra_data`. |
+| `07_schema_probes.sql` | The diagnostic probes already run (status header lists what each answered), plus those still open. |
+| `08_platform_crosschecks.sql` | Queries on the platform's own `grid_statistics_*` views, to check totals against. |
+
+### `tools/` (run with `python3 -I`)
+| File | What it does |
+|---|---|
+| `check_query.py` | Static validator: checks tables and columns of a `.sql` file against the newest schema export, warns on sensitive columns. Also `--table <name>` and `--find <column fragment>` for lookups. |
+| `build_reference.py` | Regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY` and `VIEW_DEFINITIONS` after `schema/` is refreshed. |
+| `check_all.py` | Consistency check after any edit: validates every query in `reference/queries/`, heading numbers, the rule count of `CONTEXT.md` quoted elsewhere, paths named in `README.md`/`CLAUDE.md`, and over-long lines. Prints ✗ for problems, `!` for warnings. |
+| `schema_files.py` | Helper that picks the newest schema file of each kind. |
+
+---
+
+## 2. Original / input files and folders
+
+### `schema/` (exports from the databases; newest file per kind is used)
+| Pattern | Content |
+|---|---|
+| `ecostdb_schema_<date>.csv`, `ecost2db_schema_<date>.csv` | Column lists (table, column, type) from `information_schema`. Dates 17 Nov and 7 Dec 2026; the older ones are kept for comparison. |
+| `ecostdb_<date>.erd`, `ecost2db_<date>.erd` (and the undated copies) | DBeaver ER diagrams with the declared table-to-table FKs. |
+| `ecost2db_views_20261207.csv` | Definitions of the 22 views. |
+| `ecost2db_fk_columns_20261207.csv`, `ecostdb_fk_columns_20261207.csv` | Declared FK columns (`key_column_usage`). |
+
+### `misc_info/`
+| Item | Content |
+|---|---|
+| `grant_types.txt` | Colleague's notes on grant types and the SQL logic for STSM/reimbursements. |
+| `migration of zzz_tables.txt` | Notes on migrating the `zzz_` tables (affiliations moved into v2). |
+| `proposal_statuses.txt`, `proposal_funder_types.txt` | Value lists for proposal statuses and funder types. |
+| `probe_query_results/` | 53 raw result files (`q1a` … `q20b`) of the probes in `reference/queries/07_schema_probes.sql`, run on 7 Dec 2026. **They contain personal names and e-mails in some files: do not copy them into documents.** DBeaver exports: thousands separators, `dd/mm/yyyy` dates, `[NULL]`. |
+
+### `elwin/`
+| Item | Content |
+|---|---|
+| `Handover.docx` | Handover document (Sept 2026) describing how the databases and the KPIs work. |
+| `queries_elwin/` | Archive of queries: 10 loose files (e.g. `Q_PR1`, `Q_attendance`, `Query_MCmembers`, leadership queries), `Admin queries/` (5: background, budgets, claims, multiple, transitions) and `Unsorted/` (44, mostly older). Some are known to be broken (see `CLAUDE.md`). |
+
+### `elma/queries_elma/`
+Four real queries (events in non-COST countries with grants, participant activity, a South Africa query, WG members who are female and YRI).
+
+### `dev/queries_kpi_dev/`
+Developer versions of the Grafana KPI queries (average % ITC participation by period v1/v2, ITC participation by country) and a `developer_versions/` subfolder.
+
+---
+
+## 3. Keeping it current
+1. Put refreshed exports in `schema/` (new date in the file name).
+2. `python3 -I tools/build_reference.py`
+3. Re-check everything: `python3 -I tools/check_all.py` (queries, headings, rule count, paths)
+4. Update `JOIN_GUIDE.md` and `VIEWS.md` for changed tables, and record answered open questions in `CLAUDE.md`.
