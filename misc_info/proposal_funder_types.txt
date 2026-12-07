@@ -1,0 +1,1 @@
+In ecostdb.action_reportProposals the values for FunderTypeId are found in category_ActionProposalFunder

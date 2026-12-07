@@ -1,0 +1,21 @@
+1 = Draft
+
+2 = Submitted
+
+3 = Under Evaluation
+
+4 = Not Eligible
+
+5 = Short Listed
+
+6 = Not Short Listed
+
+7 = Selected
+
+8 = Not Selected
+
+9 = Not Approved
+
+10 = New Action (Approved)
+
+12 = Cancelled

@@ -1,0 +1,94 @@
+STSM as per say is not a table in our case, just a type of grant.
+
+I see that:
+grant_type shows STSM = id 5
+grant_sub_type shows id 7 linked to type_id 5. 
+
+I would start in ecost2db with the grant table that has a sub_type_id, hence the reason for the other info.
+
+Now I don't see the link from there to the person or participant, however there is the grid_statistics_reimbursements that if you look at the code, shows stsm as well
+----------------------------------------------------
+SELECT 
+        A.id AS id,
+        c.name AS country,
+        A.sorting_date AS sorting_date,
+        A.instrument_type AS instrument_type,
+        SUM(A.total_amount_reimbursed) AS total_amount_reimbursed
+    FROM
+        ((SELECT 
+            CONCAT(YEAR(i.sortingDate), oa.country_code, i.id) AS id,
+                oa.country_code AS country_code,
+                DATE_FORMAT(i.sortingDate, '%Y') AS sorting_date,
+                i.instrumentTypeName AS instrument_type,
+                SUM((ex.unit_amount * ex.weight)) AS total_amount_reimbursed
+        FROM
+            (((((((ecostdb.instrument_Beneficiary b
+        JOIN user u ON ((u.id = b.userId)))
+        JOIN professional_affiliation pa ON ((pa.id = u.primary_professional_affiliation_id)))
+        JOIN organisation_address oa ON ((oa.id = pa.work_address_id)))
+        JOIN organisation o ON ((o.id = oa.organisation_id)))
+        JOIN ecostdb.expenditure_expenditures ex ON (((ex.beneficiary_id = b.id)
+            AND (ex.typeOfExpenditure = 4)
+            AND (ex.submitted = 1)
+            AND (ex.instrument_id = b.instrumentId))))
+        JOIN ecostdb.instrument_CostInstrument i ON (((i.id = b.instrumentId)
+            AND (i.instrumentType IN (0 , 1, 2, 3, 10)))))
+        JOIN ecostdb.instrument_FinancialPeriod p ON (((p.rollingWorkplanId = i.workplanId)
+            AND (p.deleted = 0)
+            AND (p.grantSystem = 1))))
+        WHERE
+            (DATE_FORMAT(i.sortingDate, '%Y') > 2009)
+        GROUP BY oa.country_code , sorting_date , instrument_type UNION SELECT 
+            CONCAT(YEAR(event_session.start), pd.institution_country_code, activity.id) AS id,
+                country.name AS country,
+                YEAR(event_session.start) AS sorting_date,
+                UPPER(activity.entity_type) AS instrument_type,
+                SUM(expenses_claim.total_amount) AS total_amount_reimbursed
+        FROM
+            ((((((((expenses_claim
+        JOIN participant ON ((participant.id = expenses_claim.participant_id)))
+        JOIN participant_details pd ON ((pd.participant_id = participant.id)))
+        JOIN activity ON ((participant.activity_id = activity.id)))
+        LEFT JOIN meeting ON ((meeting.id = activity.id)))
+        LEFT JOIN training_school ON ((training_school.id = activity.id)))
+        JOIN event ON ((event.id = COALESCE(meeting.event_id, training_school.event_id))))
+        JOIN country ON ((country.code = event.country_id)))
+        JOIN (SELECT 
+            event_session.event_id AS event_id,
+                MIN(event_session.start) AS start
+        FROM
+            event_session
+        GROUP BY event_session.event_id) event_session ON ((event_session.event_id = event.id)))
+        WHERE
+            (expenses_claim.state = 'paid')
+        GROUP BY pd.institution_country_code , sorting_date , instrument_type) A
+        JOIN country c ON ((c.code = A.country_code)))
+    GROUP BY A.country_code , A.sorting_date , A.instrument_type 
+    UNION SELECT 
+        CONCAT('grant',
+                country.code,
+                YEAR(g.start_date),
+                grant_sub_type.type_id) AS id,
+        country.name AS country,
+        YEAR(g.start_date) AS sorting_date,
+        (CASE
+            WHEN (grant_sub_type.type_id IN (1 , 2)) THEN 'VIRTUAL_NETWORKING_GRANT'
+            WHEN (grant_sub_type.type_id IN (3 , 4)) THEN 'CONFERENCE_GRANT'
+            WHEN (grant_sub_type.type_id = 5) THEN 'STSM'
+        END) AS instrument_type,
+        SUM(g.amount) AS total_amount_reimbursed
+    FROM
+        ((((((ecost2db.grant g
+        JOIN grant_sub_type ON ((grant_sub_type.id = g.sub_type_id)))
+        JOIN activity ON ((activity.id = g.id)))
+        JOIN participant ON ((participant.activity_id = activity.id)))
+        JOIN participant_details ON ((participant_details.participant_id = participant.id)))
+        JOIN expenses_claim ON ((expenses_claim.participant_id = participant.id)))
+        JOIN country ON ((country.code = participant_details.institution_country_code)))
+    WHERE
+        ((grant_sub_type.type_id IN (1 , 2, 3, 4, 5))
+            AND (expenses_claim.state = 'paid'))
+    GROUP BY country , sorting_date , instrument_type
+------------------------
+
+From this, you can see how it links to participants and then you will need to look at the working group membership which is in the ecostdb.nomination_nomination table and filter position by "WG_MEMBER" or "WG_LEADER". This one is linked to the ecost2db.cost_action id via the nodeId which everything before the. Is the action id.

@@ -1,0 +1,17 @@
+## General structure of how data was migrated from tables in ecostdb to tables in ecost2db
+
+ecostdb.zzz_cgs_ActionGH => ecost2db.grant_holder
+ecostdb.zzz_cordis_extract => ecost2db.organisation initial data also in ecost2db.organisation_address 
+ecostdb.zzz_expenditure_currency => ecost2db.currency
+ecostdb.zzz_expenditure_currencyrate => ecost2db.currency_rate
+ecostdb.zzz_organisation_Organisation => ecost2db.organisation  as type='LEGACY'
+ecostdb.zzz_organisation_OrganisationProperty > ecost2db.organisation_sector a conversion, NOT MIGRATION
+ecostdb.zzz_organisation_OrganisationType > ecost2db.organisation_sector a conversion, NOT MIGRATION
+ecostdb.zzz_user_institution => ecost2db.professional_affiliation
+ecostdb.zzz_user_institutiontype => ecost2db.affiliation_category
+
+## Observations
+
+- on the project Unique Institutions, we merge zzz_user_institution and zzz_organisation_Organisation data into a single structure
+
+- instead of nomination_nomination nodeID, for management committee is best you use directly our v2 view: ecost2db.cost_action_member_country_nomination
