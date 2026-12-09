@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Check a SQL file against the newest column lists in ../schema/ (see schema_files.py).
+
+Usage:  python3 -I tools/check_query.py path/to/query.sql [more.sql ...]
+        python3 -I tools/check_query.py --table user          # list a table's columns
+        python3 -I tools/check_query.py --find birth          # find columns by name fragment
+
+What it checks (static, no database needed):
+  1. Every table named after FROM/JOIN exists in the schema snapshot (db prefix respected).
+  2. Every `alias.column` where the alias resolves to a real table: the column exists.
+  3. Simple `SELECT cols FROM table` subselects: the listed columns exist.
+  4. Warns when a query selects columns known to hold secrets or bank data.
+  5. Warns on every ecostdb (v1) table used (CONTEXT rule 35) and on every zzz_ table (legacy, rule 34).
+It does NOT resolve aliases of derived tables/CTEs and does not check types or join logic.
+"""
+import csv, os, re, sys, collections
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import schema_files  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCHEMA = os.path.join(HERE, '..', 'schema')
+
+SENSITIVE = re.compile(
+    r'(password|totp|backup_codes|activation_token|password_reset_token|secret|iban|bic_swift|swift|bank_|'
+    r'account_holder|non_iban|routing_code|^login$|^ah_add|other_bank|other_account|vat_number|phone|mobile)', re.I)
+
+KW = {'on','where','left','right','inner','join','group','order','using','cross','outer','union','and','or',
+      'select','limit','having','as','from','set','natural','straight_join','values','when','then','else','end',
+      'case','not','in','is','null','like','between','by','distinct','dual'}
+
+
+def load():
+    cols = {}
+    for f in schema_files.column_csvs():          # newest column CSV per database
+        for r in csv.DictReader(open(f, encoding='utf8')):
+            db, t, c = r['TABLE_SCHEMA'].lower(), r['TABLE_NAME'].lower(), r['COLUMN_NAME']
+            cols.setdefault(db, {}).setdefault(t, {})[c.lower()] = (c, r['DATA_TYPE'])
+    return cols
+
+
+def resolve(C, db, t):
+    t = t.lower()
+    if db:
+        return db.lower(), t
+    for d in C:
+        if t in C[d]:
+            return d, t
+    return None, t
+
+
+TP = re.compile(r'\b(?:FROM|JOIN)\s+`?(?:(\w+)`?\.`?)?(\w+)`?(?:\s+(?:AS\s+)?`?(\w+)`?)?', re.I)
+COLREF = re.compile(r'`?\b([A-Za-z_]\w*)`?\.`?([A-Za-z_]\w*)`?(?!\s*\()')
+SIMPLE = re.compile(r'\bselect\s+(?:distinct\s+)?([^()]*?)\s+from\s+`?(?:(\w+)`?\.`?)?(\w+)`?(?:\s+(?:as\s+)?(\w+))?',
+                    re.I | re.S)
+
+
+def clean(sql):
+    sql = re.sub(r'/\*.*?\*/', '', sql, flags=re.S)
+    sql = re.sub(r'--.*|#.*', '', sql)
+    return re.sub(r"'[^']*'|\"[^\"]*\"", "''", sql)
+
+
+def check(path, C):
+    """Check every ;-separated statement on its own, because aliases are reused between statements."""
+    whole = clean(open(path, encoding='utf8', errors='ignore').read())
+    problems, warns = set(), set()
+    for stmt in whole.split(';'):
+        if stmt.strip():
+            p, w = check_statement(stmt, C)
+            problems.update(p); warns.update(w)
+    return sorted(problems), sorted(warns)
+
+
+def check_statement(t, C):
+    t = re.sub(r'\binformation_schema\.\w+', 'information_schema_x', t, flags=re.I)
+    alias, problems, warns = {}, [], []
+    for m in TP.finditer(t):
+        db, tab, a = m.groups()
+        if tab.lower() in KW or db and db.lower() == 'information_schema':
+            continue
+        d, tb = resolve(C, db, tab)
+        if d is None or d not in C or tb not in C[d]:
+            if tab.lower() not in ('information_schema_x',) and not tab.lower().startswith(('tmp_', 'x_')):
+                problems.append(f'unknown table: {(db + ".") if db else ""}{tab}')
+            continue
+        if tb.lower().startswith('zzz_'):
+            warns.append(f'legacy table (do not use in new queries, see JOIN_GUIDE "zzz_ tables"): {d}.{tb}')
+        if d == 'ecostdb' and not tb.lower().startswith('zzz_'):
+            warns.append(f'v1 table (ecost2db first; justify in the delivery, CONTEXT rule 35): {d}.{tb}')
+        alias[tb] = (d, tb)
+        if a and a.lower() not in KW:
+            alias[a.lower()] = (d, tb)
+    for m in COLREF.finditer(t):
+        a, c = m.groups()
+        if a.lower() in alias:
+            d, tb = alias[a.lower()]
+            if c.lower() not in C[d][tb]:
+                problems.append(f'unknown column: {d}.{tb}.{c}  (via alias {a})')
+            elif SENSITIVE.search(c):
+                warns.append(f'sensitive column: {d}.{tb}.{c}')
+    for m in SIMPLE.finditer(t):
+        lst, db, tab, _ = m.groups()
+        if re.match(r'\s*(?:left|right|inner|cross|natural|straight_join|join|,)', t[m.end():m.end() + 30], re.I):
+            continue  # select list may draw columns from the joined tables
+        d, tb = resolve(C, db, tab)
+        if not d or tb not in C.get(d, {}):
+            continue
+        for item in lst.split(','):
+            item = re.sub(r'\s+as\s+\w+$', '', item.strip(), flags=re.I)
+            parts = item.split()
+            item = parts[0].replace('`', '') if parts else ''
+            if not re.fullmatch(r'\w+', item) or item.isdigit() or item.lower() in KW | {'null'}:
+                continue
+            if item.lower() not in C[d][tb]:
+                problems.append(f'unknown column: {d}.{tb}.{item}  (plain select)')
+            elif SENSITIVE.search(item):
+                warns.append(f'sensitive column: {d}.{tb}.{item}')
+    return sorted(set(problems)), sorted(set(warns))
+
+
+def main(argv):
+    C = load()
+    if not C:
+        print('no schema CSVs found in', SCHEMA); return 2
+    if len(argv) >= 2 and argv[0] == '--table':
+        name = argv[1].lower()
+        hit = False
+        for d in C:
+            for t, cs in C[d].items():
+                if t == name or name in t and len(argv) > 2:
+                    hit = True
+                    print(f'{d}.{t}: ' + ', '.join(f'{c}:{ty}' for c, ty in cs.values()))
+        return 0 if hit else 1
+    if len(argv) >= 2 and argv[0] == '--find':
+        frag = argv[1].lower()
+        for d in C:
+            for t, cs in C[d].items():
+                for k, (c, ty) in cs.items():
+                    if frag in k:
+                        print(f'{d}.{t}.{c}:{ty}')
+        return 0
+    bad = 0
+    for p in argv:
+        problems, warns = check(p, C)
+        print(f'== {p}: {len(problems)} problem(s), {len(warns)} warning(s)')
+        for x in problems: print('  ✗', x)
+        for x in warns: print('  ! ', x)
+        bad += len(problems)
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
