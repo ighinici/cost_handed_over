@@ -23,8 +23,9 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 ### `reference/` (documentation)
 | File | What it does |
 |---|---|
-| `CONTEXT.md` | The rules and gotchas (33 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
+| `CONTEXT.md` | The rules and gotchas (36 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
 | `JOIN_GUIDE.md` | Verified join columns for each chain (Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting), code and value lists, v1/v2 overlap findings, group kinds, sensitive columns. |
+| `COST_RULES.md` | What the COST rules (levels A, B, C and the glossary, in `resources/`) say about activity types, positions, eligibility, reimbursement amounts, grants and sanctions. Read it for any question about what is allowed or how much. |
 | `GLOSSARY.md` | Terms, acronyms, lookup values (grant types, statuses, affiliation categories, positions), claim workflows, the official YRI definition. |
 | `VIEWS.md` | The 22 v2 views, what each is for, reusable logic from them (positions, `nodeId`, statistics), and the platform's own rules. |
 | `VIEW_DEFINITIONS.md` | *(generated)* The cleaned SQL of every view. |
@@ -52,11 +53,22 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | `check_query.py` | Static validator: checks tables and columns of a `.sql` file against the newest schema export, warns on sensitive columns. Also `--table <name>` and `--find <column fragment>` for lookups. |
 | `build_reference.py` | Regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY` and `VIEW_DEFINITIONS` after `schema/` is refreshed. |
 | `check_all.py` | Consistency check after any edit: validates every query in `reference/queries/`, heading numbers, the rule count of `CONTEXT.md` quoted elsewhere, paths named in `README.md`/`CLAUDE.md`, and over-long lines. Prints ✗ for problems, `!` for warnings. |
+| `pdf_text.py` | Fallback text extractor for the PDFs in `resources/` (standard library only), for when poppler is missing. Loses table tick marks. |
 | `schema_files.py` | Helper that picks the newest schema file of each kind. |
 
 ---
 
 ## 2. Original / input files and folders
+
+### `resources/`
+| File | Content |
+|---|---|
+| `COST-088-21-Level-A-...pdf` | Rules and Principles for COST activities (level A), v2.0, 1 Nov 2026. |
+| `COST-089-21-Level-B-...pdf` | Rules for COST Actions (level B), v2.0. |
+| `COST-094-21-Annotated-Rules-...pdf` | Annotated Rules for COST Actions (level C), v4.0: reimbursement, grant amounts, sanctions. 121 pages. |
+| `COST-Annex-II-level-A-Glossary-V2.0.pdf` | Definitions and abbreviations. |
+
+Summary of all four: `reference/COST_RULES.md`.
 
 ### `schema/` (exports from the databases; newest file per kind is used)
 | Pattern | Content |
@@ -70,7 +82,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | Item | Content |
 |---|---|
 | `grant_types.txt` | Colleague's notes on grant types and the SQL logic for STSM/reimbursements. |
-| `migration of zzz_tables.txt` | Notes on migrating the `zzz_` tables (affiliations moved into v2). |
+| `migration_of_zzz_tables.txt` | Which v2 table replaces each `zzz_` table. The `zzz_` tables are legacy: do not use them in new queries. |
 | `proposal_statuses.txt`, `proposal_funder_types.txt` | Value lists for proposal statuses and funder types. |
 | `probe_query_results/` | 53 raw result files (`q1a` … `q20b`) of the probes in `reference/queries/07_schema_probes.sql`, run on 7 Dec 2026. **They contain personal names and e-mails in some files: do not copy them into documents.** DBeaver exports: thousands separators, `dd/mm/yyyy` dates, `[NULL]`. |
 

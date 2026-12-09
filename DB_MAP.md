@@ -53,9 +53,8 @@ organisation.organisation_sector_id      → organisation_sector     (HES, PRC, 
   - `country` is a physical country, keyed by `code`.
   - `country_affiliation` is a COST membership category and the "affiliation country", keyed by `id`. KPIs use this one.
   - `country.affiliation_id` bridges the two. v1 stores `countryId` values that match `country_affiliation.id`.
-- Legacy fallback (v1): `zzz_user_institution` (`user_user_user_id`, `is_primary`, `deleted`, `country_country_country_id`, `organisation_id`).
-  - Queries union v2 (prio 1) with v1 (prio 2) and keep `MIN(prio)` per user.
-  - v1 sector comes from `zzz_organisation_OrganisationProperty.type_id` (2 = HEI, 3 = Gov, 4 = Business, 5 = NGO).
+- No `zzz_*` fallback in new queries (legacy; see `JOIN_GUIDE.md` "zzz_ tables"). Older queries that union v2 (prio 1) with `zzz_user_institution` (prio 2) are legacy.
+  - Sector: `organisation.organisation_sector_id` (v2). The old v1 type ids (2 = HEI, 3 = Gov, 4 = Business, 5 = NGO) are only relevant when reading legacy queries.
 
 ### D. Networking activities and money (the part with the most v1/v2 mixing)
 **v2 (current):**
@@ -136,7 +135,7 @@ sesa_proposal (statusId: 1 deleted, 12 not submitted, 8 unsuccessful, 10 success
 | 7 | `sesa_proposedAction.action_number` | `cost_action.code` | Join by **code**, not id |
 | 8 | `action_reportPR1.actionId`, `action_reportFAsections.actionId` | `cost_action.id` | |
 | 9 | `sesa_Evaluation.user_id`, `sesa_Participant.userId`, `sesa_ReviewPanelMember.user_id` | `user.id` | Proposers, experts and panel members are all v2 users |
-| 10 | `zzz_user_institution.user_user_user_id`, `.organisation_id` | `user.id`; `organisation` (migrated) | Legacy affiliations |
+| 10 | `zzz_user_institution.user_user_user_id`, `.organisation_id` | `user.id`; `organisation` (migrated) | Legacy affiliations (migrated to `professional_affiliation`; do not use) |
 
 **`nomination_nomination.nodeId` by position** [doc, confirmed in queries]:
 - `MC_DELEGATE`: `'<action_id>.<country_affiliation_id>'`, used via `SUBSTRING_INDEX(nodeId,'.',1)` and `…,-1)`.
@@ -144,7 +143,7 @@ sesa_proposal (statusId: 1 deleted, 12 not submitted, 8 unsuccessful, 10 success
 - `WG_MEMBER`, `WG_LEADER`: `<action_workgroup.id>` (v1), then `action_workgroup.action_cgs_action_id` gives the Action.
 - `REVIEW_PANEL_MEMBER`: `'<country_id>.…'` (the first part is a country).
 
-**Data migrated v1 → v2** (`misc_info/migration of zzz_tables.txt`):
+**Data migrated v1 → v2** (`misc_info/migration_of_zzz_tables.txt`; the `zzz_` tables are legacy and not to be used):
 
 | v1 | v2 |
 |---|---|
@@ -156,7 +155,7 @@ sesa_proposal (statusId: 1 deleted, 12 not submitted, 8 unsuccessful, 10 success
 | `zzz_user_institutiontype` | `affiliation_category` |
 | `zzz_expenditure_currency` and `…currencyrate` | `currency` and `currency_rate` |
 
-Consequence: users whose affiliation was never migrated exist only in `zzz_user_institution`. That is why the union with prio logic is everywhere.
+Consequence: old queries unioned v2 with `zzz_user_institution`. New queries use only the v2 targets in this table (user decision, 9 Dec).
 
 ## 4. Most-used tables (by number of the 67 query files)
 
@@ -239,7 +238,7 @@ Details in `reference/FK_RELATIONSHIPS.md` and `reference/SCHEMA_INVENTORY.md`. 
 - v2 `aesa_calendar` appears to be the reformed-call calendar. The new technical annex is `sesa_technical_annex` → `form_document_*`.
 - v1 financial period links to the workplan in **both** directions (3 FKs from `instrument_FinancialPeriod`). Two routes from an instrument to its period exist (see `FK_RELATIONSHIPS.md`).
 - FA report tree: `action_reportFAsections` → `action_reportAdditionalOutputs` → publications/proposals/outputs. PR2 has the same shape under `reporting_MFA_PR2Sections`.
-- **`ecostdb.user_institution`**, used in 12 query files, is **not in the v1 ERD** (the ERD has `zzz_user_institution`). Those queries may be broken or rely on a view.
+- **`ecostdb.user_institution`**, used in 12 query files, is **not in the v1 ERD**. Those queries are legacy and may be broken; the migrated data is in `ecost2db.professional_affiliation`.
 
 **This section was written before the column lists and probe results; §9 and §10 supersede it where they differ.**
 
@@ -263,8 +262,8 @@ Column-level detail is in `reference/COLUMNS_*.md` and `reference/JOIN_GUIDE.md`
 - `sesa_proposal.actionNumber` carries the Action code directly.
 
 **Confirmed broken in the existing query archive** (run `tools/check_query.py` to reproduce):
-- 12 files use `ecostdb.user_institution`, which does not exist in the snapshot (the table is `zzz_user_institution`): `NUTS_codes`, `Q_2023`, `Q_Act_WG`, `Q_BY_control`, `Q_Dir_report_1`, `Q_Dir_report_2`, `Q_Leeds_MCWG`, `Q_RU_WGM`, `Q_UA_WGM`, `Q_WBC_leadership`, `Q_WGmembers_mpAct`, `Q_v1` (all in `elwin/queries_elwin/Unsorted/`).
-- `NUTS_codes.txt` also uses `ecostdb.organisation_Organisation` (the table is `zzz_organisation_Organisation`).
+- 12 files use `ecostdb.user_institution`, which does not exist in the snapshot (legacy; use `ecost2db.professional_affiliation`): `NUTS_codes`, `Q_2023`, `Q_Act_WG`, `Q_BY_control`, `Q_Dir_report_1`, `Q_Dir_report_2`, `Q_Leeds_MCWG`, `Q_RU_WGM`, `Q_UA_WGM`, `Q_WBC_leadership`, `Q_WGmembers_mpAct`, `Q_v1` (all in `elwin/queries_elwin/Unsorted/`).
+- `NUTS_codes.txt` also uses `ecostdb.organisation_Organisation` (legacy; use `ecost2db.organisation`).
 - 4 files use `event_participant.is_attending` (above).
 - All other 51 query files pass the column check. That check is static: it proves names exist, not that the logic is right.
 

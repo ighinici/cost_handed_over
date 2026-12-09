@@ -22,7 +22,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
                          │                      meeting | training_school | grant | dissemination | oersa
                          └───────────────┘
 ```
-- **Who**: `user` and the affiliation chain (v2), with the v1 `zzz_user_institution` fallback.
+- **Who**: `user` and the affiliation chain (v2). No `zzz_*` fallback (rule 34).
 - **Which Action**: `cost_action` (v2).
 - **Role in an Action**: `nomination_nomination` (v1) and the leadership tables (v2).
 - **What happened**: activities (v2 now, v1 for history).
@@ -44,7 +44,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
    - COST-membership country: `country_affiliation.id`.
    - Bridge: `country.affiliation_id`.
    - v1 `countryId` values are affiliation ids.
-4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. Users without a migrated affiliation need the `zzz_user_institution` fallback (see `queries/02_user_affiliation.sql`).
+4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About 47% of people (253,970 of 542,381) have no primary affiliation (JOIN_GUIDE section 2), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation"); a lookup via `professional_affiliation.user_id` recovers only 7 of them (JOIN_GUIDE section 2). Never fall back to `zzz_*` tables.
 5. **Activity data lives in two places.** For multi-year reporting, UNION v1 (`instrument_*`, `expenditure_expenditures`) with v2 (`activity`, `participant`, `expenses_claim`). v2 activities reach their Action through `activity_group.financial_period_id` → `cost_action_financial_period.action_id` (a view on the v1 table), or through the group tree (`ag.parent_id = cost_action.activity_group_id`).
    - **Overlap**: 24,277 of 153,426 v1 instruments point (`relatedV2ActivityId`) to a v2 activity, but only 18,009 pointers resolve.
    - Exclude a v1 instrument from a union only when its v2 twin exists (`NOT EXISTS ... activity a WHERE a.id = ic.relatedV2ActivityId`).
@@ -56,12 +56,13 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
 10. **Staff rows**: participants with `institution_name LIKE 'Cost Association'` are COST staff. Exclude them for attendance counts.
 11. **Hard-coded lookups**: grant sub-type ids, `beneficiaryCategory` and proposal statuses are written as `CASE` blocks in each query. Check `GLOSSARY.md` and, when in doubt, the lookup tables themselves.
 12. **v2 declares FKs, v1 mostly does not, and nothing crosses the two.** In v2 you can trust the FK graph (`FK_RELATIONSHIPS.md`). In v1 and between v1 and v2, joins are convention only (nodeId, `action_number` = code, `actionId`, `userId`).
-13. **`ecostdb.user_institution` may not exist.** It is not in the v1 ERD (`zzz_user_institution` is). Older queries in `elwin/queries_elwin/Unsorted/` use it. Check with probe 1 before reusing them.
+13. **`ecostdb.user_institution` does not exist in the snapshot.** Older queries in `elwin/queries_elwin/Unsorted/` use it; they are legacy (rule 34). Its migrated successor is `ecost2db.professional_affiliation`.
 14. **22 v2 objects are confirmed views** (none in v1): `cost_action_financial_period`, `cost_action_work_plan`, `cost_action_member_country_nomination`, `cost_action_positions`, `cost_action_position_invitations`, `country_affiliation_position`, `grant_holder_authority(_invitation)`, `sesa_proposal_expertise_combined`, `contact_owner_user_tags` and 10 `grid_*`.
     - `VIEWS.md` explains each;
     - `VIEW_DEFINITIONS.md` has the SQL.
     - They read v1 tables directly, so they carry the platform's own logic (positions, financial periods, statistics).
     - Prefer them to re-deriving.
+14a. **`cost_action_financial_period` = v1 `instrument_FinancialPeriod`** (same rows and ids), so "v2-only" queries reach the same data; the cross-database join is just hidden in the view.
 15. **Activity types now include honoraria**, and participant subtypes exist per activity type. A total that ignores `honorarium` will miss it.
 16. **Three different "countries" per person/participation**: affiliation country (KPIs), the user's own `country_id`, and the extra country FKs on `participant_details`. State which one you use.
 17. **Look every column up; v1 spelling is irregular** (`selectedExpert_id`, `user_user_user_id`, `action_cgs_action_id`). Run `python3 -I tools/check_query.py query.sql` after writing a query.
@@ -88,20 +89,21 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
     - From 2022 v1 still holds 279-497 'STSM' instruments a year without STSM detail, without twins, one expenditure type, 5-13 million a year in total (probes 15, 19c, 19d).
     - Probe 19e: they are `typeOfExpenditure = 1, submitted = 0` budget lines with zero payments, not spend.
     - Ignore them for STSM counts and money; after 2021 STSM is v2 (`grant`, sub_type 7) only.
+34. **`zzz_*` tables are legacy; never use them in new queries.** Their data was migrated to or converted into v2 tables (mapping in JOIN_GUIDE "zzz_ tables"). Queries that read them are legacy and not to be copied.
+35. **`ecost2db` first, `ecostdb` second.** Use only `ecost2db` whenever that gives the same result quality (user decision, 9 Dec). Use `ecostdb` only where v2 has no equivalent, e.g. `nomination_nomination` for WG members, v1 money and history; say in the delivery why each v1 table is needed. Prefer v2 views that already bridge v1 (`VIEWS.md`) over reading v1 tables directly.
+36. **COST rules change on 1 November of most years** (levels A/B/C, summary in `COST_RULES.md`). Caps, daily allowance formula and eligibility differ by rule version, so a past-window result names the version it assumes. Check `COST_RULES.md` before encoding a business rule (e.g. the limit of 8 concurrent WG memberships, new in 2026).
 
 ## Where the existing queries live
 | Need | File |
 |---|---|
 | MC, WG, leadership rosters | `elwin/queries_elwin/Query_*.txt` |
-| ITC participation KPI | `dev/queries_kpi_dev/*.sql` |
+| ITC participation KPI | `dev/queries_kpi_dev/q_country_itc_pct_participation_v2.sql` (preferred; `_v1` is a cross-check; benchmarks in JOIN_GUIDE section 2) |
 | All payments, claims, budgets | `Q_all_payments.txt`, `Admin queries/` |
 | Participants, v1+v2 | `Unsorted/Query_participation_v1_v2.txt` |
 | Attendance | `Q_attendance.txt`, `Q_attendance_centralised.txt` |
 | PR1 | `Q_PR1.txt` |
 | Open Call | `Unsorted/Q_count_propos_time.txt`, `Q_RPM*.txt`, `Q_deepcheck_*.txt` |
 | STSM / grants / non-COST events | `elma/queries_elma/` |
-
-14a. **`cost_action_financial_period` = v1 `instrument_FinancialPeriod`** (same rows and ids), so "v2-only" queries reach the same data; the cross-database join is just hidden in the view.
 
 ## Not verified
 Nothing here was checked against the live database. Probes were run on 7 Dec 2026 and their answers are folded into these docs. Open items: complete FK-column export (probe 5 was truncated at 200 rows), names for status codes (probe 11), meaning of response/attendance/mc_decision codes (12), v1/v2 money overlap (14). Table names, FKs and columns come from the 7 Dec 2026 exports in `schema/`.

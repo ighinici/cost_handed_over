@@ -149,11 +149,11 @@ Spin-off KPIs (publications, proposals, projects) therefore come from **`action_
 ### Everything else in v1 is implicit
 - `sesa_*`: proposals, participants, evaluations and review panels join by `proposal_id`, `calendar_id`, `userId` and the like. See `DB_MAP.md` §2E.
 - `nomination_nomination`: `nodeId` convention (`CONTEXT.md` rule 1).
-- `zzz_*` and `user_ResearchArea`: join through user ids.
+- `user_ResearchArea`: joins through user ids. `zzz_*` tables are legacy; do not use them.
 
 ## Tables used by queries but missing from the ERDs
-- **`ecostdb.user_institution`** is used in 12 query files (mostly `Unsorted/`, pre-2024) but is not in the v1 ERD, which has `zzz_user_institution` instead. It is probably the old name of the table or a compatibility view. Queries from 2023 and earlier that use it may fail or may point at stale data. Prefer `zzz_user_institution`.
-- **`ecostdb.organisation_organisation`** (1 file) is not in the ERD. The ERD has `zzz_organisation_Organisation`. It is probably a case or rename difference.
+- **`ecostdb.user_institution`** is used in 12 query files (mostly `Unsorted/`, pre-2024) but is not in the v1 ERD, which has `zzz_user_institution` instead. It is probably the old name of the table or a compatibility view. Queries from 2023 and earlier that use it may fail or may point at stale data. Do not switch to `zzz_user_institution` (legacy); use `ecost2db.professional_affiliation`.
+- **`ecostdb.organisation_organisation`** (1 file) is not in the ERD. The ERD has the legacy `zzz_organisation_Organisation`; use `ecost2db.organisation`.
 
 ## Views (confirmed 7 Dec 2026)
 22 v2 objects are views (none in v1):

@@ -1,5 +1,5 @@
 -- 05 KPI building blocks. Compose these with 01 and 02.
--- Based on dev/queries_kpi_dev/q_country_itc_pct_participation.sql and the handover KPI definitions.
+-- Based on dev/queries_kpi_dev/q_country_itc_pct_participation_v2.sql (the PREFERRED method, view-based; v1 parses nodeId and differs slightly in past windows; benchmark values for the 2025-26 window: JOIN_GUIDE section 2) and the handover KPI definitions.
 -- Set the reporting window with the @variables.
 
 SET @start_y = 2025, @start_m = 11, @end_y = 2026, @end_m = 10;

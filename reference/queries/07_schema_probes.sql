@@ -10,7 +10,7 @@
 --  20b (FA_R/PR2_R nodeId = report id, confirmed), 19a re-run unchanged. 14d (EMPTY: twins have no type-4 submitted expenditure), 19c (v1 STSM rows from 2022: no detail, all with expenditures).
 --  14e (twin rows are all type 1, submitted 0), 19d (about one per Action and year, 5-13M a year).
 19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
---  No numbered probe is open now; only the questions listed in CLAUDE.md remain.
+--  Probe 21 (end of file) is open; otherwise only the questions listed in CLAUDE.md remain.
 -- Run each statement separately. Read-only. Column names verified against schema/*_schema_20261207.csv.
 
 -- Probe 11. Names behind the status codes (small lookup tables)
@@ -224,3 +224,11 @@ WHERE ic.instrumentTypeName = 'STSM' AND YEAR(ic.commitementDate) >= 2022
 GROUP BY YEAR(ic.commitementDate), ic.instrumentType, ex.typeOfExpenditure, ex.submitted
 ORDER BY yr, ex.typeOfExpenditure, ex.submitted;
 
+-- Probe 21 (OPEN, unrun). Do people with an active MC delegate or WG member nomination have a primary affiliation?
+-- 47% of all users have none (JOIN_GUIDE section 2); COST_RULES section 4 says participants must mark one as primary.
+-- If the share without one is small here, the gap is mostly profiles that never joined an Action.
+SELECT (u.primary_professional_affiliation_id IS NULL) AS no_primary_affiliation, COUNT(DISTINCT u.id) AS people
+FROM ecostdb.nomination_nomination n
+JOIN ecost2db.user u ON u.id = n.user_user_user_id AND u.duplicate_of_id IS NULL AND u.is_deleted IS NULL
+WHERE n.position IN ('WG_MEMBER', 'MC_DELEGATE') AND n.expired = 0 AND n.deleted = 0
+GROUP BY 1;

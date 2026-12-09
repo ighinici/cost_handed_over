@@ -7,10 +7,10 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 - No declared FK crosses v1 and v2, so v1↔v2 joins are conventions; but 22 v2 **views** (`reference/VIEWS.md`) already bridge them (financial periods, MC delegates, Action roles) and should be preferred.
 
 ## Before writing any query (do this in order)
-1. Read `reference/CONTEXT.md` (short rules). Skim `reference/GLOSSARY.md` for any term in the request.
+1. Read `reference/CONTEXT.md` (short rules). Skim `reference/GLOSSARY.md` for any term in the request, and `reference/COST_RULES.md` for anything about eligibility, reimbursement, grants, positions or sanctions.
 2. Find the right chain in `reference/JOIN_GUIDE.md` (verified join columns for Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting).
-3. Look up **every table you use**: `python3 -I tools/check_query.py --table <name>`, or `--find <column fragment>`. Never guess a column name; v1 spelling is irregular (`selectedExpert_id`, `user_user_user_id`, `action_cgs_action_id`).
-4. Prefer the platform's v2 views where they exist (`reference/VIEWS.md`). Check `reference/queries/` for a similar building block (files 01-08) and `elwin/`, `elma/`, `dev/` for an existing real query. Reuse the pattern; do not copy blindly (see "Known broken").
+3. Look up **every table you use**: `python3 -I tools/check_query.py --table <name>`, or `--find <column fragment>`. Never guess a column name; search `reference/VIEW_DEFINITIONS.md` only with `grep -l` or `| cut -c1-200` (its lines run to thousands of characters), and read one view with `sed -n`; v1 spelling is irregular (`selectedExpert_id`, `user_user_user_id`, `action_cgs_action_id`).
+4. Use `ecost2db` first, `ecostdb` second (CONTEXT rule 35). Prefer the platform's v2 views where they exist (`reference/VIEWS.md`). Check `reference/queries/` for a similar building block (files 01-08) and `elwin/`, `elma/`, `dev/` for an existing real query. Reuse the pattern; do not copy blindly (see "Known broken").
 5. Write the query, then **validate it**: `python3 -I tools/check_query.py path/to/query.sql`. Fix every ✗. Treat ! (sensitive columns) as a prompt to justify or remove the column.
 6. Deliver with: the SQL, the assumptions made (which country, snapshot vs current flags, which states counted, date definition), what is unverified, and how to sanity-check the result (e.g. a total that should match a known report).
 
@@ -18,6 +18,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 See `README.md` (every file and folder, with the input material). Source of truth for findings: `reference/JOIN_GUIDE.md` (joins, value lists, overlap) and `reference/CONTEXT.md` (rules). Raw probe results: `misc_info/probe_query_results/<probe>.csv`; never copy them into docs (they contain personal data).
 
 Extract the handover text with Python's `zipfile` (`elwin/Handover.docx`; read only).
+PDFs in `resources/` are summarised in `reference/COST_RULES.md`. To re-read one: `pdftotext -layout -f N -l N <pdf> -`; for tables of ticks use the `Read` tool with `pages` (images). No package installs here (standard library only); `tools/pdf_text.py` is the fallback if poppler is missing.
 
 ## Conventions
 - Qualify tables with the database (`ecost2db.user`, `ecostdb.nomination_nomination`).
@@ -34,7 +35,8 @@ Extract the handover text with Python's `zipfile` (`elwin/Handover.docx`; read o
 Output lists of people (names, e-mails, birth years) only when the request needs them. Never select bank, password, 2FA, token, phone or VAT columns (marked ⚠ in `COLUMNS_*.md`) unless the task requires it, and never include them in outputs, notes or commits. Do not put real personal data from query results into these docs.
 
 ## Known broken in the query archive (not fixed; fixing was not requested)
-- 12 files in `elwin/queries_elwin/Unsorted/` use `ecostdb.user_institution` (use `zzz_user_institution`); `NUTS_codes.txt` also uses `ecostdb.organisation_Organisation` (use `zzz_organisation_Organisation`).
+- 12 files in `elwin/queries_elwin/Unsorted/` use `ecostdb.user_institution` (not in the snapshot; its migrated replacement is `ecost2db.professional_affiliation`); `NUTS_codes.txt` also uses `ecostdb.organisation_Organisation` (replacement: `ecost2db.organisation`).
+- Archive queries that read `zzz_*` tables (9 files in `elwin/`, `elma/`, `dev/`) are legacy: do not copy their pattern (CONTEXT rule 34).
 - `Action_invit`, `Q_deepcheck_Act`, `Q_deepcheck_Gen`, `Q_deepcheck_Gen_Jul` select `event_participant.is_attending`; the column is `response`.
 - Other archive files pass the column check (names only; logic not verified).
 
@@ -42,8 +44,8 @@ Output lists of people (names, e-mails, birth years) only when the request needs
 The open probes and their status are in the header of `reference/queries/07_schema_probes.sql`. Still open: `meeting.mc_decision` codes 1-5; nodes of `MC_IP_COUNTRY`, `MC_NN_COUNTRY`, `MC_NON_COST_PARTICIPANT`; why the stored YRI flag deviates for about 5% of boundary rows. Official YRI definition: `year − birth_year <= 40` (CONTEXT rule 32).
 
 ## Keeping the docs current
-- Record each finding in one place only (`JOIN_GUIDE.md` or `CONTEXT.md`); other files point to it. A probe conclusion names its population (full or sample) before it is recorded.
+- Record each finding in one place only (`JOIN_GUIDE.md` or `CONTEXT.md`); other files point to it. A probe conclusion names its population (full or sample), and a result the user pasted names the file and version that produced it, before either is recorded.
 - Run `python3 -I tools/check_all.py` after any doc or query edit; it must print no ✗.
-- If the user supplies refreshed files in `schema/`: run `python3 -I tools/build_reference.py` (regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY`, `VIEW_DEFINITIONS`), then re-validate `reference/queries/*.sql` with `tools/check_query.py` and re-read `JOIN_GUIDE.md` and `VIEWS.md` for changed tables. Last diff (17 Nov → 7 Dec): v2 `user_sanction`, `profile_merge_request.mode`; v1 `sesa_EvaluationResolution`, `sesa_Evaluation.resolution_id`, four `sesa_calendar` dates.
+- If the user supplies refreshed files in `schema/`: run `python3 -I tools/build_reference.py` (regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY`, `VIEW_DEFINITIONS`), then re-validate `reference/queries/*.sql` with `tools/check_query.py` and re-read `JOIN_GUIDE.md` and `VIEWS.md` for changed tables.
 - When the user answers a probe, record the answer in `JOIN_GUIDE.md`/`CONTEXT.md`, close the item above, and remove the corresponding caveat from the queries.
 - New reusable queries the user approves go in `reference/queries/` with the next number.

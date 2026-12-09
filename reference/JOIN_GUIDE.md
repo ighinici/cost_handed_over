@@ -32,8 +32,7 @@
 | `instrument_FinancialPeriod` (all columns) | `cost_action_financial_period` | **confirmed view** over the v1 table, 1:1 with renamed columns (`action_id`, `rolling_workplan_id`, `grant_system`, `deleted`, `number`…). Same 5,124 rows; all 1,915 `activity_group.financial_period_id` values match both. Use the v2 name in new queries (it hides the cross-database join but the data is the same). |
 | `instrument_ActionWorkplan` | `cost_action_work_plan` | **confirmed view**, 1:1 |
 | `instrument_Beneficiary.userId` | `user.id` | |
-| `instrument_Beneficiary.countryId`, `zzz_user_institution.country_country_country_id`, `sesa_Participant.countryId/institution_CountryId`, `sesa_proposal.COSTAffiliationCountry_Id` | `country_affiliation.id` | v1 country ids are affiliation ids (inferred from existing queries) |
-| `zzz_user_institution.countryCode` (char) | `country.code` | ISO-style code |
+| `instrument_Beneficiary.countryId`, `sesa_Participant.countryId/institution_CountryId`, `sesa_proposal.COSTAffiliationCountry_Id` | `country_affiliation.id` | v1 country ids are affiliation ids (inferred from existing queries) |
 | `sesa_Participant.userId`, `sesa_Evaluation.user_id`, `sesa_SelectedExperts.user_id`, `sesa_ReviewPanelMember.user_id`, `sesa_proposal.proposer_userId`, `sesa_proposal.assignedSO_userId`, `sesa_proposal.actionSO_userId` | `user.id` | |
 | `sesa_Participant.professional_affiliation_id` (vc) | `professional_affiliation.id` | snapshot of the proposer's affiliation |
 | `sesa_proposedAction.action_number`, `sesa_proposal.actionNumber` | `cost_action.code` | joined by code |
@@ -61,8 +60,33 @@ user u
 - Probe 7 (7 Dec): personal-address country equals the affiliation country for 276,748 users, differs for 11,385 (4%) and is missing for 2, so **the choice of country changes results**. State which one a query uses.
 - **Other country columns** (do not confuse): `user.address_country_code` (personal address), `user.region_code`; `participant_details.account_holder_address_country_code`, `bank_address_country_code` (bank data, sensitive). The affiliation country at participation time is `participant_details.institution_country_code`.
 - `user.duplicate_of_id` → merged duplicate profiles: filter `duplicate_of_id IS NULL` when counting people. `user.is_deleted` is a **datetime** (null = not deleted). `user.is_active`, `user.is_expert`, `user.gender_code` (char), `user.birth_year`, `user.orcid_id`.
+- **Users without a primary affiliation** (probe 9 Dec, full population: `duplicate_of_id IS NULL AND is_deleted IS NULL`, 542,381 users): 253,970 (47%) have `primary_professional_affiliation_id IS NULL`; 288,411 (53%) have a complete chain down to `organisation_address.country_code`.
+  - No user falls in between: no dangling affiliation ids, no affiliation without work address, no address without country. 
+  - So the v2 chain is all-or-nothing, and an inner JOIN silently drops almost half of all users.
+  - Probe 2d (9 Dec, same full population): of the 253,970 only 7 have any `professional_affiliation` row via `user_id`. A lookup by `user_id` therefore recovers nothing worth the complexity: treat these users as having no known affiliation and exclude them (or report them as "no affiliation") in country KPIs. State the share excluded.
+- **Benchmark: % of Actions per ITC country, 1 Nov 2025 - 31 Oct 2026** (supplied by the user, 9 Dec; known-correct, from `dev/queries_kpi_dev/q_country_itc_pct_participation_v1.sql` and `_v2.sql`). Use it to validate any rewrite or building-block version (`queries/05`, 5b).
+  - 25 ITCs returned, values in %: Albania 96.0340, Armenia 49.2918, Bosnia and Herzegovina 86.9688, Bulgaria 79.3201, Croatia 94.6176, Cyprus 77.0538, Czechia 92.0680, Estonia 76.2040, Georgia 51.5581, Greece 97.4504, Hungary 84.9858, Latvia 71.9547, Lithuania 84.7025, Malta 57.2238, Moldova 48.4419, Montenegro 51.5581, North Macedonia 95.1841, Poland 98.0170, Portugal 98.0170, Romania 92.3513, Serbia 100.0000, Slovakia 82.1530, Slovenia 88.3853, Türkiye 99.4334, Ukraine 69.6884.
+  - Definition in the dev query: Actions (not Innovator Grants) overlapping the window with at least one active user (`is_active = 1`) in that country as `MC_DELEGATE` (country from the `nodeId`) or `WG_MEMBER` (country = **organisation primary address**, via the user's primary affiliation), divided by all such Actions. Inner joins on the primary affiliation, so users without one (see above) never count as WG members. The ITC list is `country_affiliation.is_itc = 1`.
+  - Two independent methods, both known correct (user, 9 Dec) and both giving the benchmark above: `_v1` reads MC delegates from `nomination_nomination.nodeId` (country = part after the dot); `_v2` takes MC delegates from the view `ecost2db.cost_action_member_country_nomination` and WG members from `nomination_nomination` + `action_workgroup`, joined with `UNION` and de-duplicated before counting. `queries/05` 5b follows the `_v2` pattern. The view is a good replacement for parsing `nodeId` in the current window, but not identical for past windows (see below).
+  - **The two methods are not equivalent.** They agree for 2025-26 but differ slightly for 2023-24 (see below); both are known correct, so they answer slightly different questions. The MC-delegate side differs by definition:
+    - `_v1` (nodeId): counts the delegate only if the user is active, not deleted and has a primary affiliation (inner joins); does **not** filter `expired`/`deleted` on the nomination; does not need a `cost_action_member_country` row.
+    - `_v2` (view): filters the nomination `deleted = 0 AND expired = 0`, needs a `cost_action_member_country` row for that country and Action, but has **no** user filter (inactive users and users without primary affiliation count).
+  - Expected direction (hypothesis, not verified): `_v1` is lower where delegates are inactive or have no primary affiliation (most countries below), and higher where an expired nomination still counts (Bosnia and Herzegovina, Croatia). The `expired` difference matters mostly for past windows, which is why 2025-26 agrees.
+- **Second benchmark, 1 Nov 2023 - 31 Oct 2024** (user, 9 Dec; denominator probably 325 Actions, inferred from the values being multiples of 1/325; 25 ITCs, %). Pairs are `_v1 / _v2`; where they differ the value is shown as v1 / v2:
+  - Same in both: Albania 92.9231, Armenia 39.6923, Georgia 39.6923, Greece 99.0769, Hungary 87.3846, Montenegro 53.2308, Poland 98.7692, Portugal 100.0000, Serbia 98.7692, Slovenia 92.6154, Türkiye 100.0000, Ukraine 64.0000.
+  - Different (v1 / v2): Bosnia and Herzegovina 92.0000 / 91.6923, Bulgaria 84.9231 / 85.2308, Croatia 95.6923 / 95.3846, Cyprus 77.8462 / 78.4615, Czechia 91.0769 / 92.0000, Estonia 83.3846 / 83.6923, Latvia 74.7692 / 75.0769, Lithuania 84.0000 / 84.3077, Malta 63.0769 / 63.3846, Moldova 52.9231 / 53.8462, North Macedonia 88.9231 / 89.5385, Romania 97.8462 / 98.1538, Slovakia 80.6154 / 80.9231.
+  - Differences are 1-3 Actions per country (1/325 = 0.31 points).
+  - **Decision (user, 9 Dec): `_v2` is the preferred method.** New ITC-participation and similar country KPIs follow `_v2` (MC delegates from the view `cost_action_member_country_nomination`, WG members from `nomination_nomination` + `action_workgroup`, `UNION`, then de-duplicate). `_v1` stays as a cross-check only. Validate rewrites against the `_v2` columns of the benchmarks.
 - `user_stats(user_id, last_login_date, last_seen_date, status)`.
-- v1 fallback: `zzz_user_institution(user_user_user_id, is_primary, deleted, name, city, country_country_country_id, countryCode, organisation_id, picCode, regional_NUTS_code, job_position)`.
+- **`zzz_` tables** (v1, legacy: **do not use in new queries**; source `misc_info/migration_of_zzz_tables.txt`). Take the data from the v2 tables:
+  - `zzz_user_institution` → `professional_affiliation` (+ `organisation_address`, `organisation`)
+  - `zzz_user_institutiontype` → `affiliation_category`
+  - `zzz_organisation_Organisation` → `organisation` (`state = 'LEGACY'`)
+  - `zzz_organisation_OrganisationProperty` / `…Type` → `organisation_sector` (converted, not migrated)
+  - `zzz_cordis_extract` → `organisation` and `organisation_address`
+  - `zzz_cgs_ActionGH` → `grant_holder`
+  - `zzz_expenditure_currency` / `…currencyrate` → `currency` / `currency_rate`
+  - For MC delegates use the view `ecost2db.cost_action_member_country_nomination`, not `nomination_nomination.nodeId`.
 
 ## 3. Actions, membership, leadership
 **v1 nominations** — `nomination_nomination(id, user_user_user_id, position, nodeId, startDate, endDate, activated, expired, deleted)`:

@@ -1,7 +1,7 @@
 # Glossary
 
 Sources: `elwin/Handover.docx` (Sept 2026), `misc_info/*`, and codes seen in the queries.
-Items marked *(query)* were inferred from query code, not documented.
+Items marked *(query)* were inferred from query code, not documented. Rules, amounts and eligibility: `COST_RULES.md`.
 
 ## Organisation and programme
 
@@ -122,7 +122,7 @@ Items marked *(query)* were inferred from query code, not documented.
 ## Database shorthand
 | Term | Meaning |
 |---|---|
-| **zzz_** | v1 legacy tables, many of which were migrated into v2 (`misc_info/migration of zzz_tables.txt`). |
+| **zzz_** | v1 legacy tables, migrated into v2 (`misc_info/migration_of_zzz_tables.txt`). **Not to be used in new queries**; mapping in JOIN_GUIDE "zzz_ tables". |
 | **HeidiSQL** | The client used to query the nightly clone. Needs the office network or VPN, about 8:00–19:00 on weekdays. |
 | **Grafana** | Dashboards on top of v2 views, with the KPI queries in `dev/queries_kpi_dev`. |
 
