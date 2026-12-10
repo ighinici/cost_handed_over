@@ -12,6 +12,8 @@ Checks (✗ = must fix, ! = warning):
   6. Numbered rules (also `14a.` style) in CONTEXT.md all sit under its "Rules that prevent most errors" heading.
   7. Warns when `zzz_` (legacy tables, CONTEXT rule 34) is named in a hand-written doc outside ZZZ_ALLOWED.
   8. Every hand-written reference/*.md, every tools/*.py and every top-level folder is named in README.md.
+  9. Probe status: a probe heading in reference/queries/07_schema_probes.sql marked OPEN must be listed in reference/OPEN_QUESTIONS.md;
+     one marked answered must not be listed there as still open (a struck-through ~~Probe N~~ line is fine).
 Exit code 1 when any ✗ is printed.
 """
 import glob
@@ -21,9 +23,17 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GENERATED = {'COLUMNS_ecost2db.md', 'COLUMNS_ecostdb.md', 'FK_COLUMN_MAP.md', 'SCHEMA_INVENTORY.md', 'VIEW_DEFINITIONS.md'}
-# Files that may name zzz_ tables: the rule and the old-to-new mapping live there; elsewhere point to them.
-ZZZ_ALLOWED = {'README.md', 'CLAUDE.md', os.path.join('reference', 'CONTEXT.md'), os.path.join('reference', 'JOIN_GUIDE.md')}
-errors, warns = [], []
+# Files that may name zzz_ tables, with the reason; elsewhere point to the rule and mapping in JOIN_GUIDE/CONTEXT.
+ZZZ_ALLOWED = {
+    'README.md': 'file map',
+    'CLAUDE.md': 'project rules',
+    os.path.join('reference', 'CONTEXT.md'): 'the rule',
+    os.path.join('reference', 'JOIN_GUIDE.md'): 'the old-to-new mapping',
+    'DB_MAP.md': 'schema inventory: documents the legacy tables as legacy',
+    os.path.join('reference', 'FK_RELATIONSHIPS.md'): 'FK inventory: documents the legacy tables as legacy',
+    os.path.join('reference', 'GLOSSARY.md'): 'glossary entry that marks the prefix as legacy',
+}
+errors, warns, notes = [], [], []
 
 
 def read(rel):
@@ -45,7 +55,7 @@ def check_queries():
     if not schema:
         errors.append('no schema CSVs found in schema/'); return
     if check_query.sqlglot is None:
-        warns.append('sqlglot not installed: MySQL syntax check skipped (run with the project venv for the full check)')
+        notes.append('sqlglot not installed: MySQL syntax check skipped (run with the project venv for the full check)')
     for f in sorted(glob.glob(os.path.join(ROOT, 'reference', 'queries', '*.sql'))):
         rel = os.path.relpath(f, ROOT)
         problems, w = check_query.check(f, schema)
@@ -112,11 +122,24 @@ def check_rule_placement():
 
 def check_zzz_mentions():
     for rel in handwritten_docs():
-        if rel in ZZZ_ALLOWED:
+        if rel in ZZZ_ALLOWED:  # reasons are recorded in the ZZZ_ALLOWED dict
             continue
         hits = [str(n) for n, l in enumerate(read(rel).split('\n'), 1) if 'zzz_' in l]
         if hits:
             warns.append(f'{rel}: names zzz_ tables on lines {", ".join(hits)}; keep the rule and mapping in JOIN_GUIDE/CONTEXT only')
+
+
+def check_probe_status():
+    probes = read(os.path.join('reference', 'queries', '07_schema_probes.sql'))
+    oq = read(os.path.join('reference', 'OPEN_QUESTIONS.md')).split('\n')
+    for m in re.finditer(r'^-- Probe (\d+[a-z]?) \((OPEN|answered)', probes, re.I | re.M):
+        n, status = m.group(1), m.group(2).lower()
+        mine = [l for l in oq if re.search(r'\*\*Probe %s\*\*|~~Probe %s~~' % (n, n), l)]
+        listed_open = [l for l in mine if '~~' not in l]
+        if status == 'open' and not listed_open:
+            errors.append(f'07_schema_probes.sql: probe {n} is OPEN but OPEN_QUESTIONS.md does not list it')
+        if status == 'answered' and listed_open:
+            errors.append(f'OPEN_QUESTIONS.md: probe {n} is marked answered in 07_schema_probes.sql but still listed as open')
 
 
 def check_readme_coverage():
@@ -139,12 +162,15 @@ def main():
     check_rule_placement()
     check_zzz_mentions()
     check_readme_coverage()
+    check_probe_status()
     check_paths()
     check_long_lines()
     for e in errors:
         print('✗', e)
     for w in warns:
         print('!', w)
+    for n in notes:
+        print('note:', n)
     print(f'{len(errors)} problem(s), {len(warns)} warning(s)')
     sys.exit(1 if errors else 0)
 

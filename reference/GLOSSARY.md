@@ -19,7 +19,8 @@ Items marked *(query)* were inferred from query code, not documented. Rules, amo
 | **W&BP** | Work and Budget Plan: the Action's yearly plan, run through the AGA. v1 `instrument_ActionWorkplan`. |
 | **Grant types** | `grant_sub_type` 1 VNS; 2 VM; 3-4 DCG; 5-6 ITC Conference (old, until 2024-11-01); 7 STSM; 8-9 ITC Conference (new); 10-11 YRI Conference. `grid_statistics_*` miss grant types 6 and 7 (see `VIEWS.md`). |
 | **cost_action_status** | 1 Running, 2 New (CSO approved), 3 Complete, 4 Proposed. |
-| **Financial year / period** | 1 Nov – 31 Oct. v1 `instrument_FinancialPeriod`. |
+| **Financial year / period** | 1 Nov – 31 Oct; the default "year" for COST and for Action Open Calls (OC). SGA periods follow the same logic (table below). v1 `instrument_FinancialPeriod`. |
+| **SGA period** | A one-year Specific Grant Agreement period, 1 Nov – 31 Oct (user, 10 Dec): SGA 1.1 = 2021-11-01 to 2022-10-31; 1.2 = 2022-11-01 to 2023-10-31; 1.3 = 2023-11-01 to 2024-10-31; 2.1 = 2024-11-01 to 2025-10-31; 2.2 = 2025-11-01 to 2026-10-31; 3.1 = 2026-11-01 to 2027-10-31; 3.2 = 2027-11-01 to 2028-10-31. SGA 1, 2 and 3 group the periods (1.x, 2.x, 3.x). |
 | **FSAC** | Administrative-cost allowance for the Grant Holder, calculated as 15% of incurred spend. It is not stored as an activity. |
 | **PAYG / AGA** | Two kinds of financial-period activity groups. **AGA** groups `AGA-<code>-<n>` belong to a financial period (decentralised, `centralized_management = 0`). **PAYG** groups `PAYG-<code>` are for centrally organised events, have no period and `centralized_management = 1`. v1 periods titled `PAYG%` are excluded by existing queries with `title NOT LIKE 'PAYG%'`. |
 | **CNC** | COST National Coordinator. Nominates MC members. |

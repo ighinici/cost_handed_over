@@ -21,7 +21,7 @@ FROM (
     SELECT wg.action_cgs_action_id, c.affiliation_id
     FROM ecostdb.nomination_nomination nn
     JOIN ecost2db.user u ON u.id = nn.user_user_user_id AND u.is_deleted IS NULL AND u.is_active = 1
-    JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(nn.nodeId, UNSIGNED)
+    JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(IF(nn.position IN ('WG_MEMBER', 'WG_LEADER'), nn.nodeId, NULL), UNSIGNED)
     JOIN ecost2db.professional_affiliation pa ON pa.id = u.primary_professional_affiliation_id
     JOIN ecost2db.organisation_address oa ON oa.id = pa.work_address_id
     JOIN ecost2db.organisation o ON o.id = oa.organisation_id

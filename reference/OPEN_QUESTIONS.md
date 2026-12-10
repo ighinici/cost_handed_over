@@ -12,7 +12,7 @@ Probe SQL is in `queries/07_schema_probes.sql` (header = status of every probe).
 4. Is there a v2 table or view for **WG members** (and WG leaders), so queries can avoid `ecostdb.nomination_nomination` and `ecostdb.action_workgroup` (CONTEXT rule 35)?
 5. What does the v2 table `user_sanction` hold: the sanctions of the rules (levels A and C), which code values, and are exclusions given a start and end date?
 6. How is the new limit of 8 concurrent WG memberships (rules v4.0, 1 Nov 2026) enforced or flagged in the platform? Does it apply to existing members?
-7. 47% of users (253,970 of 542,381) have no primary affiliation, and only 7 of them have any `professional_affiliation` row. Are these profiles that never joined an Action, accounts never migrated, or something else? Is there another place that stores their institution?
+7. 47% of users (253,970 of 542,381) have no primary affiliation, and only 7 of them have any `professional_affiliation` row. Are these profiles that never joined an Action, accounts never migrated, or something else? Is there another place that stores their institution? Probe 21 shows 23,060 of 129,205 people with an active MC delegate or WG member nomination (17.8%) also lack one: how can an Action participant have no primary affiliation (older nominations before the rule, profile never completed, merged profiles)?
 8. Is the MySQL minor version known (only "8.x" is recorded)?
 9. In `cost_action_member_country_nomination`: how is the Chair counted? The rules say the elected Chair represents the Action, no longer their country.
 10. Why do `user.is_active = 0` users exist among MC delegates and WG members, and should KPIs exclude them? (The developer KPI queries exclude them.)
@@ -36,17 +36,18 @@ Probe SQL is in `queries/07_schema_probes.sql` (header = status of every probe).
 2. Poppler is installed (9 Dec). After the venv exists, tell Claude the interpreter path so `CLAUDE.md` and the tools can be updated.
 
 ### Queries to run (each separately; Claude has no database access)
-1. **Probe 21** (end of `queries/07_schema_probes.sql`): do people with an MC delegate or WG member nomination have a primary affiliation? This tests whether the 47% gap is mostly profiles that never joined an Action.
-2. **Method difference 2023-24**: list the (Action, ITC country) pairs counted by `_v1` but not `_v2`, and the reverse, with the reason (user inactive, no primary affiliation, expired nomination, no member-country row). Claude can write it on request; it explains the 13 differing countries.
-3. **Another benchmark window** (for example 1 Nov 2024 - 31 Oct 2025): run both developer queries and add the result to `JOIN_GUIDE.md` section 2.
-4. **Concurrent WG memberships**: count people in more than 8 Actions with an active grant period. Needs question 6 answered first, and a decision on the definition.
-5. **Inactive users among delegates**: how many MC delegates and WG members have `user.is_active = 0`? Supports question 10.
-6. **After the user answers any probe**: update `JOIN_GUIDE.md`, remove the item here, and run `python3 -I tools/check_all.py`.
+1. ~~Probe 22~~ answered 10 Dec (JOIN_GUIDE section 2): v1 counts expired/deleted delegates; v1 drops delegates without an active user and primary affiliation; the member-country row plays no role. Optional follow-up: split inactive user from no primary affiliation.
+2. **Another benchmark window** (for example 1 Nov 2024 - 31 Oct 2025): run both developer queries and add the result to `JOIN_GUIDE.md` section 2.
+3. **Concurrent WG memberships**: count people in more than 8 Actions with an active grant period. Needs question 6 answered first, and a decision on the definition.
+4. **Inactive users among delegates**: how many MC delegates and WG members have `user.is_active = 0`? Supports question 10.
+5. **After the user answers any probe**: update `JOIN_GUIDE.md`, remove the item here, and run `python3 -I tools/check_all.py`.
 
 ### Housekeeping already agreed (single list; the memory note only points here)
 1. Wire `check_all.py` to run automatically: a Claude Code `PostToolUse` hook on edits to `reference/`, `tools/` and `README.md`, and a git pre-commit hook.
 2. Stale check for the rule PDFs: record each `resources/*.pdf` checksum and make `check_all.py` warn when one changes (rules change every 1 Nov).
-3. The standing legacy-table warnings of `check_all.py`: clean up the duplicated mentions in `DB_MAP.md`, `FK_RELATIONSHIPS.md` and `GLOSSARY.md`, or allow-list them with a reason.
+3. ~~Standing legacy-table warnings~~ done 10 Dec: the three files are allow-listed with a reason in `ZZZ_ALLOWED` (`check_all.py`), and the sqlglot message is now a `note:` line, so `check_all.py` prints 0 warnings when clean.
 4. Source tags in `COST_RULES.md`: section 8 and a few bullets have no article reference.
-5. An index for `misc_info/probe_query_results/` (probe, question, population).
+5. An index for `misc_info/probe_query_results/` (probe, question, population). Partly covered: `check_all.py` now checks that probe status in `07_schema_probes.sql` (OPEN/answered in the heading) agrees with the open items here.
 6. Run the syntax check over the whole query archive (`elwin/`, `elma/`, `dev/`) once, and list the failures under "Known broken" in `CLAUDE.md`.
+7. Pointer in `CONTEXT.md` to the SGA periods in `GLOSSARY.md` (user-supplied dates live in the glossary only; an agent writing a window query may not open it).
+8. Done 10 Dec after probe 22: `check_query.py` warns on `utf8mb3` and on an unguarded `CONVERT(nodeId, UNSIGNED)`; the delivery step in `CLAUDE.md` asks the user to paste server warnings.

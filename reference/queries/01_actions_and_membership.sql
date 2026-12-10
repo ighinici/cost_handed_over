@@ -25,7 +25,7 @@ SELECT ca.code AS action_code,
        nn.user_user_user_id AS user_id,
        wg.id AS workgroup_id
 FROM ecostdb.nomination_nomination nn
-JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(nn.nodeId, UNSIGNED)
+JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(IF(nn.position IN ('WG_MEMBER', 'WG_LEADER'), nn.nodeId, NULL), UNSIGNED)
 JOIN ecost2db.cost_action ca     ON ca.id = wg.action_cgs_action_id
 WHERE nn.position IN ('WG_MEMBER', 'WG_LEADER')
   AND nn.expired = 0 AND nn.deleted = 0
@@ -36,7 +36,7 @@ SELECT code AS action_code, position, user_id
 FROM (
     SELECT wg.action_cgs_action_id AS action_id, nn.position, nn.user_user_user_id AS user_id
     FROM ecostdb.nomination_nomination nn
-    JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(nn.nodeId, UNSIGNED)
+    JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(IF(nn.position IN ('WG_MEMBER', 'WG_LEADER'), nn.nodeId, NULL), UNSIGNED)
     WHERE nn.position = 'WG_LEADER' AND nn.expired = 0 AND nn.deleted = 0
     UNION
     SELECT CAST(SUBSTRING_INDEX(nn.nodeId, '.', 1) AS UNSIGNED), nn.position, nn.user_user_user_id
@@ -76,7 +76,7 @@ JOIN ecost2db.cost_action ca ON ca.id = cp.cost_action_id;       -- cost_action_
 -- 1g2. Mandatory leadership (core group) the short way: WG leaders from v1, everything else from the views
 SELECT ca.code AS action_code, 'ROLE_WG_LEADER' AS position_id, nn.user_user_user_id AS user_id
 FROM ecostdb.nomination_nomination nn
-JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(nn.nodeId, UNSIGNED) AND wg.deleted = 0
+JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(IF(nn.position IN ('WG_MEMBER', 'WG_LEADER'), nn.nodeId, NULL), UNSIGNED) AND wg.deleted = 0
 JOIN ecost2db.cost_action ca     ON ca.id = wg.action_cgs_action_id
 WHERE nn.position = 'WG_LEADER' AND nn.expired = 0 AND nn.deleted = 0
 UNION ALL

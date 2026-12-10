@@ -77,9 +77,15 @@ def check(path, C):
 def check_statement(t, C):
     t = re.sub(r'\binformation_schema\.\w+', 'information_schema_x', t, flags=re.I)
     alias, problems, warns = {}, [], []
+    if re.search(r'utf8mb3', t, re.I):
+        warns.append("utf8mb3 is deprecated in MySQL 8 (warning 3719): compare the numeric parts of the value, or use utf8mb4")
+    if re.search(r'(?:convert|cast)\s*\(\s*(?:\w+\.)?nodeid\s*(?:,\s*unsigned|as\s+unsigned)', t, re.I):
+        warns.append("nodeId cast to a number without a position guard: MC_DELEGATE nodeIds look like '535.23' and raise 'Truncated incorrect INTEGER value'; "
+                     "use CONVERT(IF(position = 'WG_MEMBER', nodeId, NULL), UNSIGNED) or SUBSTRING_INDEX (JOIN_GUIDE section 3)")
+    ctes = {x.lower() for x in re.findall(r'(?:\bwith\b|,)\s*(\w+)\s+as\s*\(', t, re.I)}  # WITH name AS (...) are not tables
     for m in TP.finditer(t):
         db, tab, a = m.groups()
-        if tab.lower() in KW or db and db.lower() == 'information_schema':
+        if tab.lower() in KW or db and db.lower() == 'information_schema' or not db and tab.lower() in ctes:
             continue
         d, tb = resolve(C, db, tab)
         if d is None or d not in C or tb not in C[d]:

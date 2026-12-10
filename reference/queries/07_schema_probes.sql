@@ -10,7 +10,7 @@
 --  20b (FA_R/PR2_R nodeId = report id, confirmed), 19a re-run unchanged. 14d (EMPTY: twins have no type-4 submitted expenditure), 19c (v1 STSM rows from 2022: no detail, all with expenditures).
 --  14e (twin rows are all type 1, submitted 0), 19d (about one per Action and year, 5-13M a year).
 --  19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
---  Probe 21 (end of file) is open; otherwise only the questions listed in CLAUDE.md remain.
+--  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 (end of file) answered 10 Dec (q22.csv, JOIN_GUIDE section 2); see also reference/OPEN_QUESTIONS.md.
 -- Run each statement separately. Read-only. Column names verified against schema/*_schema_20261207.csv.
 
 -- Probe 11. Names behind the status codes (small lookup tables)
@@ -138,7 +138,7 @@ SELECT n.position, n.nodeId, COUNT(*) AS n_nominations
 FROM ecostdb.nomination_nomination n
 WHERE n.position IN ('FA_R', 'PR2_R') AND n.expired = 0 AND n.deleted = 0
 GROUP BY n.position, n.nodeId
-ORDER BY n.position, CAST(n.nodeId AS UNSIGNED)
+ORDER BY n.position, LENGTH(n.nodeId), n.nodeId
 LIMIT 50;
 
 -- Probe 14c. Do twins have v1 expenditure AMOUNTS as well as v2 claims? (per year, twin instruments only)
@@ -224,7 +224,7 @@ WHERE ic.instrumentTypeName = 'STSM' AND YEAR(ic.commitementDate) >= 2022
 GROUP BY YEAR(ic.commitementDate), ic.instrumentType, ex.typeOfExpenditure, ex.submitted
 ORDER BY yr, ex.typeOfExpenditure, ex.submitted;
 
--- Probe 21 (OPEN, unrun). Do people with an active MC delegate or WG member nomination have a primary affiliation?
+-- Probe 21 (answered 10 Dec: 106,145 with / 23,060 without a primary affiliation). Do people with an active MC delegate or WG member nomination have a primary affiliation?
 -- 47% of all users have none (JOIN_GUIDE section 2); COST_RULES section 4 says participants must mark one as primary.
 -- If the share without one is small here, the gap is mostly profiles that never joined an Action.
 SELECT (u.primary_professional_affiliation_id IS NULL) AS no_primary_affiliation, COUNT(DISTINCT u.id) AS people
@@ -232,3 +232,94 @@ FROM ecostdb.nomination_nomination n
 JOIN ecost2db.user u ON u.id = n.user_user_user_id AND u.duplicate_of_id IS NULL AND u.is_deleted IS NULL
 WHERE n.position IN ('WG_MEMBER', 'MC_DELEGATE') AND n.expired = 0 AND n.deleted = 0
 GROUP BY 1;
+
+-- Probe 22 (ANSWERED 10 Dec, q22.csv). Why do the two developer ITC-participation methods differ for 1 Nov 2023 - 31 Oct 2024?
+-- Lists every (Action, ITC country) pair counted by only one method, with flags that explain it.
+-- v1 = dev/queries_kpi_dev/q_country_itc_pct_participation_v1.sql (MC delegates from nomination nodeId),
+-- v2 = ..._v2.sql (MC delegates from the view cost_action_member_country_nomination). WG members are identical in both.
+-- Reading the flags: side 'only_v1' with mc_nominations_current = 0 -> an expired or deleted delegate nomination (v1 does not filter it);
+-- side 'only_v2' with mc_current_active_user_with_affiliation = 0 -> the delegate's user is inactive or has no primary affiliation (v1 needs both);
+-- has_member_country_row = 0 on 'only_v1' -> the view drops delegates of a country that is not a member country of the Action.
+-- Change the four numbers in params to test another window.
+WITH params AS (
+    SELECT 2023 AS begin_year, 11 AS begin_month, 2024 AS end_year, 10 AS end_month
+),
+actions AS (
+    SELECT a.id, a.code
+    FROM ecost2db.cost_action a
+    CROSS JOIN params p
+    WHERE a.domain_id != 13
+      AND (YEAR(a.start_date) < p.end_year OR (YEAR(a.start_date) = p.end_year AND MONTH(a.start_date) <= p.end_month))
+      AND (YEAR(a.end_date) > p.begin_year OR (YEAR(a.end_date) = p.begin_year AND MONTH(a.end_date) >= p.begin_month))
+),
+v1_pairs AS (
+    SELECT DISTINCT a.id AS cost_action_id, ca.id AS country_affiliation_id
+    FROM ecostdb.nomination_nomination n
+    JOIN ecost2db.user u ON u.id = n.user_user_user_id AND u.is_deleted IS NULL AND u.is_active = 1
+    JOIN ecost2db.professional_affiliation pa ON pa.id = u.primary_professional_affiliation_id
+    JOIN ecost2db.organisation_address oa ON oa.id = pa.work_address_id
+    JOIN ecost2db.organisation o ON o.id = oa.organisation_id
+    JOIN ecost2db.organisation_address opa ON opa.id = o.primary_address_id
+    JOIN ecost2db.country c ON c.code = opa.country_code
+    LEFT JOIN ecostdb.action_workgroup wg
+           ON wg.id = CONVERT(IF(n.position = 'WG_MEMBER', n.nodeId, NULL), UNSIGNED) AND n.expired IS FALSE AND n.deleted IS FALSE
+    JOIN ecost2db.country_affiliation ca
+           ON ca.id = IF(n.position = 'MC_DELEGATE', SUBSTRING_INDEX(n.nodeId, '.', -1), c.affiliation_id) AND ca.is_itc = 1
+    JOIN actions a
+           ON a.id = IF(n.position = 'MC_DELEGATE', SUBSTRING_INDEX(n.nodeId, '.', 1), wg.action_cgs_action_id)
+    WHERE n.position IN ('WG_MEMBER', 'MC_DELEGATE')
+),
+v2_raw AS (
+    SELECT wg.action_cgs_action_id AS cost_action_id, c.affiliation_id AS country_affiliation_id
+    FROM ecostdb.nomination_nomination n
+    JOIN ecost2db.user u ON u.id = n.user_user_user_id AND u.is_deleted IS NULL AND u.is_active = 1
+    JOIN ecostdb.action_workgroup wg ON wg.id = CONVERT(IF(n.position = 'WG_MEMBER', n.nodeId, NULL), UNSIGNED) AND n.expired IS FALSE AND n.deleted IS FALSE
+    JOIN ecost2db.professional_affiliation pa ON pa.id = u.primary_professional_affiliation_id
+    JOIN ecost2db.organisation_address oa ON oa.id = pa.work_address_id
+    JOIN ecost2db.organisation o ON o.id = oa.organisation_id
+    JOIN ecost2db.organisation_address opa ON opa.id = o.primary_address_id
+    JOIN ecost2db.country c ON c.code = opa.country_code
+    WHERE n.position = 'WG_MEMBER'
+    UNION
+    SELECT m.cost_action_id, m.country_affiliation_id
+    FROM ecost2db.cost_action_member_country_nomination m
+),
+v2_pairs AS (
+    SELECT DISTINCT r.cost_action_id, r.country_affiliation_id
+    FROM v2_raw r
+    JOIN actions a ON a.id = r.cost_action_id
+    JOIN ecost2db.country_affiliation ca ON ca.id = r.country_affiliation_id AND ca.is_itc = 1
+),
+diffs AS (
+    SELECT 'only_v1' AS side, p1.cost_action_id, p1.country_affiliation_id
+    FROM v1_pairs p1
+    LEFT JOIN v2_pairs p2 ON p2.cost_action_id = p1.cost_action_id AND p2.country_affiliation_id = p1.country_affiliation_id
+    WHERE p2.cost_action_id IS NULL
+    UNION ALL
+    SELECT 'only_v2', p2.cost_action_id, p2.country_affiliation_id
+    FROM v2_pairs p2
+    LEFT JOIN v1_pairs p1 ON p1.cost_action_id = p2.cost_action_id AND p1.country_affiliation_id = p2.country_affiliation_id
+    WHERE p1.cost_action_id IS NULL
+)
+SELECT d.side,
+       ca.name AS country,
+       a.code AS action_code,
+       (SELECT COUNT(*) FROM ecostdb.nomination_nomination n
+         WHERE n.position = 'MC_DELEGATE'
+           AND SUBSTRING_INDEX(n.nodeId, '.', 1) = d.cost_action_id AND SUBSTRING_INDEX(n.nodeId, '.', -1) = d.country_affiliation_id) AS mc_nominations_any,
+       (SELECT COUNT(*) FROM ecostdb.nomination_nomination n
+         WHERE n.position = 'MC_DELEGATE' AND n.expired = 0 AND n.deleted = 0
+           AND SUBSTRING_INDEX(n.nodeId, '.', 1) = d.cost_action_id AND SUBSTRING_INDEX(n.nodeId, '.', -1) = d.country_affiliation_id) AS mc_nominations_current,
+       (SELECT COUNT(*) FROM ecostdb.nomination_nomination n
+         JOIN ecost2db.user u ON u.id = n.user_user_user_id
+         WHERE n.position = 'MC_DELEGATE' AND n.expired = 0 AND n.deleted = 0
+           AND SUBSTRING_INDEX(n.nodeId, '.', 1) = d.cost_action_id AND SUBSTRING_INDEX(n.nodeId, '.', -1) = d.country_affiliation_id
+           AND u.is_deleted IS NULL AND u.is_active = 1
+           AND u.primary_professional_affiliation_id IS NOT NULL) AS mc_current_active_user_with_affiliation,
+       EXISTS (SELECT 1 FROM ecost2db.cost_action_member_country m
+                WHERE m.cost_action_id = d.cost_action_id
+                  AND m.country_affiliation_id = d.country_affiliation_id) AS has_member_country_row
+FROM diffs d
+JOIN ecost2db.country_affiliation ca ON ca.id = d.country_affiliation_id
+JOIN ecost2db.cost_action a ON a.id = d.cost_action_id
+ORDER BY d.side, ca.name, a.code;
