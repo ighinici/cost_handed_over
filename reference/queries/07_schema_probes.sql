@@ -9,7 +9,7 @@
 --  Third batch: 14c (twins have v1 rows and v2 claims, amounts unknown), 18c (response 2 declined, 1 accepted, 0 pending),
 --  20b (FA_R/PR2_R nodeId = report id, confirmed), 19a re-run unchanged. 14d (EMPTY: twins have no type-4 submitted expenditure), 19c (v1 STSM rows from 2022: no detail, all with expenditures).
 --  14e (twin rows are all type 1, submitted 0), 19d (about one per Action and year, 5-13M a year).
-19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
+--  19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
 --  Probe 21 (end of file) is open; otherwise only the questions listed in CLAUDE.md remain.
 -- Run each statement separately. Read-only. Column names verified against schema/*_schema_20261207.csv.
 

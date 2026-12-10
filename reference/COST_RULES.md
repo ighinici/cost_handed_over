@@ -46,12 +46,15 @@ Source: the four PDFs in `resources/`, read on 9 Dec 2026. Summaries only (no co
 - Ad-hoc contribution: by MC invitation only. Participation never gives an automatic right to reimbursement. (B 4.1)
 - **Affiliation** = any recognised relationship with a legal entity (work contract, research study programme enrolment, NGO voluntary service, emeritus status). (C 4.1.1.1.1)
 - **Country of affiliation = the seat of the legal entity**; for entities with several seats the country of the workplace. No personal address for the affiliation. (C 4.1.1.1.1)
+- **The affiliation address, not the personal country, decides the category** (user, 10 Dec): access to leadership positions (section 3 table) and eligibility for reimbursement (section 5 table) both use the country and category of the affiliation. Example: a person whose personal country is Suriname but who is affiliated with a Belgian university counts as Belgian (a Full Member entity).
+- In queries this means: use the affiliation country (organisation address of the primary affiliation) for any eligibility or position-access logic; `user.address_country_code` is not the basis. Users without a primary affiliation have no category (JOIN_GUIDE section 2).
 - **Users with several affiliations must mark one as primary in their e-COST profile.** This is the rule behind `user.primary_professional_affiliation_id`.
 - Hypothesis, not verified: the 47% of users without a primary affiliation (JOIN_GUIDE section 2) are mostly profiles that never joined an Action. Probe 21 in `queries/07_schema_probes.sql` tests this among people with MC/WG nominations.
 - Country categories: Full, Cooperating, Partner Members; Near Neighbour Countries (NNC); International Partner Countries (IPC, third states); Specific Organisations (EC/EU bodies, European RTD organisations, International Organisations). ITC and NNC lists are in the external Country and Organisations Table; in the data use `country_affiliation`. (A annex I, Glossary)
 - International Organisations join an Action only after a mutual-benefit check by COST; this is presumed for EC/EU bodies and European RTD organisations. (B art. 1)
 
-## 5. Eligibility and reimbursement (events)
+## 5. Eligibility and reimbursement of events (meetings and training schools)
+- Reimbursement is not limited to events: STSMs, conference grants and the other grants (section 6) are also reimbursed or paid, but they are **not events** (user, 10 Dec). The travel rules below (invitation, attendance list, daily allowance, OTRR) are for events; grants follow the grant-awarding process of section 6.
 - Reimbursement is the MC's decision per event; MC meetings may reimburse all eligible members or one per Full/Cooperating Member. (B 6.2)
 - **Eligibility to receive financial support (B 6.4 table)**, by affiliation. Columns: invited individual / local organiser at meetings; trainer / trainee / local organiser at Training Schools; ITC or YRI conference grant; all other networking activities.
   - Full/Cooperating Member entity, NNC entity: eligible in every column.

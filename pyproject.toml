@@ -1,0 +1,21 @@
+[project]
+name = "cost-handed-over"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ighinici", email = "i_r@posteo.net" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "pandas>=3.1.2",
+    "polars>=2.2.0",
+    "pymupdf>=1.28.2",
+    "sqlalchemy>=2.1.10",
+    "sqlglot>=30.40.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]

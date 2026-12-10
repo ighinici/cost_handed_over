@@ -25,6 +25,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 |---|---|
 | `CONTEXT.md` | The rules and gotchas (36 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
 | `JOIN_GUIDE.md` | Verified join columns for each chain (Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting), code and value lists, v1/v2 overlap findings, group kinds, sensitive columns. |
+| `OPEN_QUESTIONS.md` | What is still unknown: questions to ask platform developers, data colleagues and rules owners, and the next probes and installations. |
 | `COST_RULES.md` | What the COST rules (levels A, B, C and the glossary, in `resources/`) say about activity types, positions, eligibility, reimbursement amounts, grants and sanctions. Read it for any question about what is allowed or how much. |
 | `GLOSSARY.md` | Terms, acronyms, lookup values (grant types, statuses, affiliation categories, positions), claim workflows, the official YRI definition. |
 | `VIEWS.md` | The 22 v2 views, what each is for, reusable logic from them (positions, `nodeId`, statistics), and the platform's own rules. |
@@ -50,7 +51,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 ### `tools/` (run with `python3 -I`)
 | File | What it does |
 |---|---|
-| `check_query.py` | Static validator: checks tables and columns of a `.sql` file against the newest schema export, warns on sensitive columns. Also `--table <name>` and `--find <column fragment>` for lookups. |
+| `check_query.py` | Static validator: checks tables and columns of a `.sql` file against the newest schema export, warns on sensitive columns and, when `sqlglot` is installed (project venv), checks MySQL syntax. Also `--table <name>` and `--find <column fragment>` for lookups. |
 | `build_reference.py` | Regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY` and `VIEW_DEFINITIONS` after `schema/` is refreshed. |
 | `check_all.py` | Consistency check after any edit: validates every query in `reference/queries/`, heading numbers, the rule count of `CONTEXT.md` quoted elsewhere, paths named in `README.md`/`CLAUDE.md`, and over-long lines. Prints ✗ for problems, `!` for warnings. |
 | `pdf_text.py` | Fallback text extractor for the PDFs in `resources/` (standard library only), for when poppler is missing. Loses table tick marks. |
@@ -59,6 +60,12 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 ---
 
 ## 2. Original / input files and folders
+
+### `sandbox/` and project files
+| Item | Content |
+|---|---|
+| `sandbox/` | Empty folder created by the user; purpose not recorded. |
+| `pyproject.toml`, `uv.lock`, `mise.toml`, `.python-version` | The project venv: dependencies (pandas, polars, sqlalchemy, pymupdf, sqlglot), Python 3.15, uv. Scripts only, not a package. |
 
 ### `resources/`
 | File | Content |

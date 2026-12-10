@@ -56,6 +56,7 @@ Items marked *(query)* were inferred from query code, not documented. Rules, amo
 
 | Term | Meaning |
 |---|---|
+| **Event** | In COST generally, a **meeting or a training school** (the activities organised through Action events, with attendance lists, invitations and travel reimbursement). STSMs, conference grants and virtual grants are **not events**, although they can also be reimbursed or paid (see `COST_RULES.md` sections 5-6). |
 | **Instrument** | A type of Action activity or spend: Meeting, Training School, STSM, Conference grant, Virtual grants, OERSA, Dissemination. |
 | **STSM** | Short-Term Scientific Mission. In v2 it is a *grant* (`grant.sub_type_id = 7`), not its own table. |
 | **VNG / VNS, VMG / VM** | Virtual Networking Grant / Virtual Mobility Grant (`grant.sub_type_id` 1 and 2). |

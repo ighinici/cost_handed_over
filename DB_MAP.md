@@ -208,10 +208,8 @@ The `sesa_*` and `action_report*` tables each appear in only 1–4 files, but th
 - Organisation duplicates and misclassification remain after the 2023 institutional refactoring [doc].
 - The database is reachable only from the office or VPN, roughly 8:00–19:00 on weekdays [doc].
 
-## 7. Open questions (need the live schema)
-1. Full column lists and the declared foreign keys (HeidiSQL → Foreign keys tab on each v2 table, per the handover).
-2. Whether `sesa_proposal.statusId` and `action_reportProposals` status share the lookup in `proposal_statuses.txt`.
-3. Which v1 tables are truly dead. Run `SHOW TABLE STATUS` and compare `Update_time` and row counts.
+## 7. Open questions
+Superseded by `reference/OPEN_QUESTIONS.md` (the column lists and declared FKs asked for here were delivered on 7 Dec 2026).
 
 ## 8. Update after the ERDs (`schema/*.erd`)
 

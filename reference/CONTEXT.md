@@ -106,4 +106,4 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
 | STSM / grants / non-COST events | `elma/queries_elma/` |
 
 ## Not verified
-Nothing here was checked against the live database. Probes were run on 7 Dec 2026 and their answers are folded into these docs. Open items: complete FK-column export (probe 5 was truncated at 200 rows), names for status codes (probe 11), meaning of response/attendance/mc_decision codes (12), v1/v2 money overlap (14). Table names, FKs and columns come from the 7 Dec 2026 exports in `schema/`.
+Nothing here was checked against the live database: probes were run by the user on 7 Dec 2026 and their answers are folded into these docs. What is still open: `OPEN_QUESTIONS.md`. Table names, FKs and columns come from the 7 Dec 2026 exports in `schema/`.

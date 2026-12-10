@@ -2,7 +2,8 @@
 """Consistency checks for the docs and queries. Run after any edit:  python3 -I tools/check_all.py
 
 Checks (✗ = must fix, ! = warning):
-  1. Every reference/queries/*.sql passes tools/check_query.py (tables and columns exist in the newest schema).
+  1. Every reference/queries/*.sql passes tools/check_query.py in-process (tables and columns exist in the newest schema; MySQL syntax
+     too when sqlglot is installed, otherwise a warning says the syntax check was skipped).
   2. Numbered `## N.` headings in DB_MAP.md and the hand-written reference/*.md are unique and ascending (10b follows 10).
   3. reference/CONTEXT.md rules are numbered 1..N without gaps, duplicates or disorder, and every "N rules" / "N short rules"
      quoted in README.md, CLAUDE.md or DB_MAP.md equals N.
@@ -16,7 +17,6 @@ Exit code 1 when any ✗ is printed.
 import glob
 import os
 import re
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,18 +38,22 @@ def handwritten_docs():
 
 
 def check_queries():
-    checker = os.path.join(ROOT, 'tools', 'check_query.py')
+    """Runs check_query in-process (one interpreter start, fast in any shell)."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import check_query
+    schema = check_query.load()
+    if not schema:
+        errors.append('no schema CSVs found in schema/'); return
+    if check_query.sqlglot is None:
+        warns.append('sqlglot not installed: MySQL syntax check skipped (run with the project venv for the full check)')
     for f in sorted(glob.glob(os.path.join(ROOT, 'reference', 'queries', '*.sql'))):
-        out = subprocess.run([sys.executable, '-I', checker, f], capture_output=True, text=True).stdout
         rel = os.path.relpath(f, ROOT)
-        for line in out.splitlines():
-            if '✗' in line:
-                errors.append(f'{rel}: {line.strip()}')
-            elif line.strip().startswith('!') and 'v1 table (' not in line:  # v1-table prompts are for new deliveries, not for the validated building blocks
-                warns.append(f'{rel}: {line.strip()}')
-        m = re.search(r'(\d+) problem', out)
-        if not m:
-            errors.append(f'{rel}: validator gave no summary line')
+        problems, w = check_query.check(f, schema)
+        for x in problems + check_query.syntax_problems(f):
+            errors.append(f'{rel}: ✗ {x}')
+        for x in w:
+            if not x.startswith('v1 table ('):  # v1-table prompts are for new deliveries, not for the validated building blocks
+                warns.append(f'{rel}: ! {x}')
 
 
 def check_headings():

@@ -11,6 +11,8 @@ What it checks (static, no database needed):
   3. Simple `SELECT cols FROM table` subselects: the listed columns exist.
   4. Warns when a query selects columns known to hold secrets or bank data.
   5. Warns on every ecostdb (v1) table used (CONTEXT rule 35) and on every zzz_ table (legacy, rule 34).
+  6. With sqlglot installed (the project venv has it): every statement must parse as MySQL (syntax errors are ✗, e.g. error 1064 causes).
+     Without sqlglot this check is skipped silently, so the tool still runs with the standard library only.
 It does NOT resolve aliases of derived tables/CTEs and does not check types or join logic.
 """
 import csv, os, re, sys, collections
@@ -119,6 +121,30 @@ def check_statement(t, C):
     return sorted(set(problems)), sorted(set(warns))
 
 
+try:
+    import sqlglot  # optional
+except ImportError:  # standard-library fallback
+    sqlglot = None
+
+
+def syntax_problems(path):
+    """MySQL syntax check per ;-separated statement (only when sqlglot is installed)."""
+    if sqlglot is None:
+        return []
+    text = open(path, encoding='utf8', errors='ignore').read()
+    text = re.sub(r'(?<![:\w]):[A-Za-z_]\w*', '1', text)  # :named parameters (e.g. :begin_year) become literals
+    text = re.sub(r'(?<=\.)(grant|end)\b', r'`\1`', text)  # reserved words after a dot are valid in MySQL, sqlglot rejects them
+    out = []
+    for n, stmt in enumerate(re.split(r';\s*(?:\n|$)', text), 1):
+        if not re.sub(r'(--|#)[^\n]*', '', stmt).strip():
+            continue
+        try:
+            sqlglot.parse(stmt, read='mysql')
+        except Exception as e:  # sqlglot.errors.ParseError / TokenError
+            out.append(f'syntax (statement {n}): ' + str(e).splitlines()[0][:160])
+    return out
+
+
 def main(argv):
     C = load()
     if not C:
@@ -143,6 +169,7 @@ def main(argv):
     bad = 0
     for p in argv:
         problems, warns = check(p, C)
+        problems = problems + syntax_problems(p)
         print(f'== {p}: {len(problems)} problem(s), {len(warns)} warning(s)')
         for x in problems: print('  ✗', x)
         for x in warns: print('  ! ', x)

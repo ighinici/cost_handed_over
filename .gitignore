@@ -1,5 +1,12 @@
+# extensions
 *.csv
+*.pdf
+*.docx
+*.doc
 
+# folders
 misc_info/probe_query_results/
 
- __pycache __/
+# environment
+.venv/
+__pycache__/

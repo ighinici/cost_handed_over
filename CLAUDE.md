@@ -21,13 +21,14 @@ Extract the handover text with Python's `zipfile` (`elwin/Handover.docx`; read o
 PDFs in `resources/` are summarised in `reference/COST_RULES.md`. To re-read one: `pdftotext -layout -f N -l N <pdf> -`; for tables of ticks use the `Read` tool with `pages` (images). No package installs here (standard library only); `tools/pdf_text.py` is the fallback if poppler is missing.
 
 ## Conventions
+- Python tools: the user runs them from a Windows VSCode terminal with the project venv (`uv run python -I tools/check_all.py`, or `.venv\Scripts\python.exe -I ...`). Commands in these docs say `python3 -I`, which is Claude's WSL shell: standard library only, no venv packages. `tools/*.py` must keep working without them; `sqlglot` adds a MySQL syntax check when present. Windows paths do not see WSL `/tmp`.
 - Qualify tables with the database (`ecost2db.user`, `ecostdb.nomination_nomination`).
 - The server is **MySQL 8.x** (a platform view uses `ROW_NUMBER() OVER`), so window functions, CTEs and `JSON_EXTRACT` are fine. The exact minor version has not been recorded.
 - The user's client treats a blank-line/`;`-separated file as a script: put one statement per block, end with `;`, and tell them to run statements separately (a pasted multi-statement block caused error 1064 once).
 - `grant` is a reserved word: `ecost2db.grant` works as qualified (existing queries do this); use `` `grant` `` when unqualified. Same for the `event_session` column `` `end` ``.
 - Group and count people once: `user.duplicate_of_id IS NULL AND user.is_deleted IS NULL`.
 - State claim states explicitly (`submitted`, `approved`, `paid`); different existing queries take different sets.
-- Country: KPIs use the **affiliation** country (`country_affiliation`, via the organisation address), not the user's personal country. Say which one a query uses.
+- Country: KPIs use the **affiliation** country (`country_affiliation`, via the organisation address), not the user's personal country. Say which one a query uses. The same affiliation country decides leadership access and reimbursement eligibility (`COST_RULES.md` section 4).
 - Date window for Actions: "ongoing in a period" logic is in `reference/queries/05_kpi_building_blocks.sql` (financial year runs 1 Nov - 31 Oct).
 - Exclude Innovator Grant Actions (`cost_action.domain_id = 13`) from KPI-style queries unless asked otherwise.
 
@@ -41,7 +42,7 @@ Output lists of people (names, e-mails, birth years) only when the request needs
 - Other archive files pass the column check (names only; logic not verified).
 
 ## Open questions
-The open probes and their status are in the header of `reference/queries/07_schema_probes.sql`. Still open: `meeting.mc_decision` codes 1-5; nodes of `MC_IP_COUNTRY`, `MC_NN_COUNTRY`, `MC_NON_COST_PARTICIPANT`; why the stored YRI flag deviates for about 5% of boundary rows. Official YRI definition: `year − birth_year <= 40` (CONTEXT rule 32).
+All open questions (for people) and the next probes and installations are in `reference/OPEN_QUESTIONS.md`; probe status is in the header of `reference/queries/07_schema_probes.sql`. Official YRI definition: `year − birth_year <= 40` (CONTEXT rule 32).
 
 ## Keeping the docs current
 - Record each finding in one place only (`JOIN_GUIDE.md` or `CONTEXT.md`); other files point to it. A probe conclusion names its population (full or sample), and a result the user pasted names the file and version that produced it, before either is recorded.
