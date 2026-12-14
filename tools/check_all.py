@@ -2,7 +2,7 @@
 """Consistency checks for the docs and queries. Run after any edit:  python3 -I tools/check_all.py
 
 Checks (✗ = must fix, ! = warning):
-  1. Every reference/queries/*.sql passes tools/check_query.py in-process (tables and columns exist in the newest schema; MySQL syntax
+  1. Every reference/queries/*.sql and queries/*.sql (drafts) passes tools/check_query.py in-process (tables and columns exist in the newest schema; MySQL syntax
      too when sqlglot is installed, otherwise a warning says the syntax check was skipped).
   2. Numbered `## N.` headings in DB_MAP.md and the hand-written reference/*.md are unique and ascending (10b follows 10).
   3. reference/CONTEXT.md rules are numbered 1..N without gaps, duplicates or disorder, and every "N rules" / "N short rules"
@@ -56,13 +56,14 @@ def check_queries():
         errors.append('no schema CSVs found in schema/'); return
     if check_query.sqlglot is None:
         notes.append('sqlglot not installed: MySQL syntax check skipped (run with the project venv for the full check)')
-    for f in sorted(glob.glob(os.path.join(ROOT, 'reference', 'queries', '*.sql'))):
+    for f in sorted(glob.glob(os.path.join(ROOT, 'reference', 'queries', '*.sql')) +
+                    glob.glob(os.path.join(ROOT, 'queries', '*.sql'))):
         rel = os.path.relpath(f, ROOT)
         problems, w = check_query.check(f, schema)
         for x in problems + check_query.syntax_problems(f):
             errors.append(f'{rel}: ✗ {x}')
         for x in w:
-            if not x.startswith('v1 table ('):  # v1-table prompts are for new deliveries, not for the validated building blocks
+            if not x.startswith(('v1 table (', 'allowed legacy table (')):  # v1-table prompts are for new deliveries, not for the validated building blocks
                 warns.append(f'{rel}: ! {x}')
 
 

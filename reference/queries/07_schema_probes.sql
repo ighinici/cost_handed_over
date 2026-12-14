@@ -10,7 +10,7 @@
 --  20b (FA_R/PR2_R nodeId = report id, confirmed), 19a re-run unchanged. 14d (EMPTY: twins have no type-4 submitted expenditure), 19c (v1 STSM rows from 2022: no detail, all with expenditures).
 --  14e (twin rows are all type 1, submitted 0), 19d (about one per Action and year, 5-13M a year).
 --  19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
---  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 (end of file) answered 10 Dec (q22.csv, JOIN_GUIDE section 2); see also reference/OPEN_QUESTIONS.md.
+--  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 answered 10 Dec (q22.csv, JOIN_GUIDE section 2). Probe 23 answered 11 Dec (q23.csv, JOIN_GUIDE section 2). Probe 24 answered 11 Dec (q24.csv, JOIN_GUIDE section 2); see also reference/OPEN_QUESTIONS.md.
 -- Run each statement separately. Read-only. Column names verified against schema/*_schema_20261207.csv.
 
 -- Probe 11. Names behind the status codes (small lookup tables)
@@ -323,3 +323,40 @@ FROM diffs d
 JOIN ecost2db.country_affiliation ca ON ca.id = d.country_affiliation_id
 JOIN ecost2db.cost_action a ON a.id = d.cost_action_id
 ORDER BY d.side, ca.name, a.code;
+
+-- Probe 23 (ANSWERED 11 Dec, q23.csv). Several professional_affiliation rows per user: how many users, and does the primary affiliation always point to one of the user's own rows?
+-- Background (user, 11 Dec): professional_affiliation has 314,178 rows but only 288,790 distinct user_id (unfiltered: duplicates and deleted users included).
+-- Population: users with duplicate_of_id IS NULL AND is_deleted IS NULL. Run as one statement.
+-- Reading: if primary_points_to_other_users_row = 0 and users_2plus_rows_no_primary is small, joining through user.primary_professional_affiliation_id (one id per user) is safe.
+-- users_2plus_rows_different_countries counts the users for whom the choice of affiliation could change the KPI country.
+WITH per_user AS (
+    SELECT pa.user_id, COUNT(*) AS n_rows, COUNT(DISTINCT opa.country_code) AS n_countries
+    FROM ecost2db.professional_affiliation pa
+    LEFT JOIN ecost2db.organisation_address oa ON oa.id = pa.work_address_id
+    LEFT JOIN ecost2db.organisation o ON o.id = oa.organisation_id
+    LEFT JOIN ecost2db.organisation_address opa ON opa.id = o.primary_address_id
+    GROUP BY pa.user_id
+)
+SELECT COUNT(*) AS users_with_rows,
+       MAX(p.n_rows) AS max_rows_per_user,
+       SUM(p.n_rows > 1) AS users_2plus_rows,
+       SUM(p.n_rows > 1 AND p.n_countries > 1) AS users_2plus_rows_different_countries,
+       SUM(p.n_rows > 1 AND u.primary_professional_affiliation_id IS NULL) AS users_2plus_rows_no_primary,
+       SUM(p.n_rows > 1 AND u.primary_professional_affiliation_id IN
+           (SELECT x.id FROM ecost2db.professional_affiliation x WHERE x.user_id = u.id)) AS users_2plus_rows_primary_is_own_row,
+       (SELECT COUNT(*)
+          FROM ecost2db.user u2
+          JOIN ecost2db.professional_affiliation x ON x.id = u2.primary_professional_affiliation_id
+         WHERE u2.duplicate_of_id IS NULL AND u2.is_deleted IS NULL AND x.user_id <> u2.id) AS primary_points_to_other_users_row
+FROM per_user p
+JOIN ecost2db.user u ON u.id = p.user_id AND u.duplicate_of_id IS NULL AND u.is_deleted IS NULL;
+
+-- Probe 24 (ANSWERED 11 Dec, q24.csv). Are the users without a primary affiliation mostly inactive accounts?
+-- Population: users with duplicate_of_id IS NULL AND is_deleted IS NULL, split by is_active. Run as one statement.
+SELECT u.is_active,
+       COUNT(*) AS users,
+       SUM(u.primary_professional_affiliation_id IS NULL) AS without_primary,
+       SUM(u.primary_professional_affiliation_id IS NOT NULL) AS with_primary
+FROM ecost2db.`user` u
+WHERE u.duplicate_of_id IS NULL AND u.is_deleted IS NULL
+GROUP BY u.is_active;

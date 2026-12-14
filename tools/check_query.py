@@ -65,12 +65,17 @@ def clean(sql):
 
 def check(path, C):
     """Check every ;-separated statement on its own, because aliases are reused between statements."""
-    whole = clean(open(path, encoding='utf8', errors='ignore').read())
+    raw = open(path, encoding='utf8', errors='ignore').read()
+    whole = clean(raw)
     problems, warns = set(), set()
     for stmt in whole.split(';'):
         if stmt.strip():
             p, w = check_statement(stmt, C)
             problems.update(p); warns.update(w)
+    m = re.search(r'^\s*--\s*zzz-allowed:\s*(\S.*)$', raw, re.M)  # intentional legacy use, with its reason
+    if m:
+        warns = {f'allowed legacy table ({m.group(1).strip()}):{x.split("):", 1)[1]}' if x.startswith('legacy table (') else x
+                 for x in warns}
     return sorted(problems), sorted(warns)
 
 

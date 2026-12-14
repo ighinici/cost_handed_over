@@ -49,4 +49,5 @@ All open questions (for people) and the next probes and installations are in `re
 - Run `python3 -I tools/check_all.py` after any doc or query edit; it must print no ✗.
 - If the user supplies refreshed files in `schema/`: run `python3 -I tools/build_reference.py` (regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY`, `VIEW_DEFINITIONS`), then re-validate `reference/queries/*.sql` with `tools/check_query.py` and re-read `JOIN_GUIDE.md` and `VIEWS.md` for changed tables.
 - When the user answers a probe, record the answer in `JOIN_GUIDE.md`/`CONTEXT.md`, close the item above, and remove the corresponding caveat from the queries.
-- New reusable queries the user approves go in `reference/queries/` with the next number.
+- New drafts go in `queries/` (checked by `check_all.py`). Once the user approves one as reusable, move it to `reference/queries/` with the next number.
+- A draft that must read a `zzz_` table on purpose (e.g. to compare against old logic) declares it with a first-lines comment `-- zzz-allowed: <reason>`; `check_query.py` then prints "allowed legacy table" instead of the warning.

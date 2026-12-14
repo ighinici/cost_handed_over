@@ -18,6 +18,7 @@ Probe SQL is in `queries/07_schema_probes.sql` (header = status of every probe).
 10. Why do `user.is_active = 0` users exist among MC delegates and WG members, and should KPIs exclude them? (The developer KPI queries exclude them.)
 11. Do `sesa_proposal.statusId` and the status of `action_reportProposals` share the lookup in `misc_info/proposal_statuses.txt`?
 12. Which v1 tables are really dead (no writes since the migration)? `SHOW TABLE STATUS` (`Update_time`, row counts) would show it; it needs a database account.
+12a. 22,629 users have several affiliation rows and 6,463 of them have rows in different countries (probe 23). How is `primary_professional_affiliation_id` chosen and updated (user's choice, latest row, first row)? Does it follow a job change, so that the KPI country is the current one?
 
 ### Data and impact colleagues
 13. For KPIs over past windows, should MC delegates count only if their nomination was valid during the window (start and end dates) or as currently non-expired? The two developer methods differ on this (JOIN_GUIDE section 2, 2023-24 benchmark).
@@ -37,13 +38,14 @@ Probe SQL is in `queries/07_schema_probes.sql` (header = status of every probe).
 
 ### Queries to run (each separately; Claude has no database access)
 1. ~~Probe 22~~ answered 10 Dec (JOIN_GUIDE section 2): v1 counts expired/deleted delegates; v1 drops delegates without an active user and primary affiliation; the member-country row plays no role. Optional follow-up: split inactive user from no primary affiliation.
-2. **Another benchmark window** (for example 1 Nov 2024 - 31 Oct 2025): run both developer queries and add the result to `JOIN_GUIDE.md` section 2.
-3. **Concurrent WG memberships**: count people in more than 8 Actions with an active grant period. Needs question 6 answered first, and a decision on the definition.
-4. **Inactive users among delegates**: how many MC delegates and WG members have `user.is_active = 0`? Supports question 10.
-5. **After the user answers any probe**: update `JOIN_GUIDE.md`, remove the item here, and run `python3 -I tools/check_all.py`.
+2. ~~Probe 23~~ answered 11 Dec (JOIN_GUIDE section 2): the primary affiliation is always one of the user's own rows, so no ranking is needed.
+3. **Another benchmark window** (for example 1 Nov 2024 - 31 Oct 2025): run both developer queries and add the result to `JOIN_GUIDE.md` section 2.
+4. **Concurrent WG memberships**: count people in more than 8 Actions with an active grant period. Needs question 6 answered first, and a decision on the definition.
+5. **Inactive users among delegates**: how many MC delegates and WG members have `user.is_active = 0`? Supports question 10.
+6. **After the user answers any probe**: update `JOIN_GUIDE.md`, remove the item here, and run `python3 -I tools/check_all.py`.
 
 ### Housekeeping already agreed (single list; the memory note only points here)
-1. Wire `check_all.py` to run automatically: a Claude Code `PostToolUse` hook on edits to `reference/`, `tools/` and `README.md`, and a git pre-commit hook.
+1. Wire `check_all.py` to run automatically: a Claude Code `PostToolUse` hook on edits to `reference/`, `tools/` and `README.md`, and a git pre-commit hook. Include `queries/` in the hook paths.
 2. Stale check for the rule PDFs: record each `resources/*.pdf` checksum and make `check_all.py` warn when one changes (rules change every 1 Nov).
 3. ~~Standing legacy-table warnings~~ done 10 Dec: the three files are allow-listed with a reason in `ZZZ_ALLOWED` (`check_all.py`), and the sqlglot message is now a `note:` line, so `check_all.py` prints 0 warnings when clean.
 4. Source tags in `COST_RULES.md`: section 8 and a few bullets have no article reference.
@@ -51,3 +53,4 @@ Probe SQL is in `queries/07_schema_probes.sql` (header = status of every probe).
 6. Run the syntax check over the whole query archive (`elwin/`, `elma/`, `dev/`) once, and list the failures under "Known broken" in `CLAUDE.md`.
 7. Pointer in `CONTEXT.md` to the SGA periods in `GLOSSARY.md` (user-supplied dates live in the glossary only; an agent writing a window query may not open it).
 8. Done 10 Dec after probe 22: `check_query.py` warns on `utf8mb3` and on an unguarded `CONVERT(nodeId, UNSIGNED)`; the delivery step in `CLAUDE.md` asks the user to paste server warnings.
+9. Done 14 Dec: `check_all.py` validates drafts in `queries/*.sql` too; a draft may declare intentional legacy use with `-- zzz-allowed: <reason>` (`check_query.py` prints "allowed legacy table"); `CLAUDE.md` and `README.md` point to `queries/`.

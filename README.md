@@ -35,6 +35,9 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | `COLUMNS_ecost2db.md`, `COLUMNS_ecostdb.md` | *(generated)* Every table and column with its type; ★ = used by an existing query, ⚠ = sensitive. Search with grep; do not read whole. |
 | `SCHEMA_INVENTORY.md` | *(generated)* All 402 tables grouped by prefix. |
 
+### `queries/` (new drafts)
+Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ).
+
 ### `reference/queries/` (building-block queries, all validated statically)
 | File | What it holds |
 |---|---|
