@@ -22,7 +22,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
                          │                      meeting | training_school | grant | dissemination | oersa
                          └───────────────┘
 ```
-- **Who**: `user` and the affiliation chain (v2). No `zzz_*` fallback (rule 34).
+- **Who**: `user` and the affiliation chain (v2). No `zzz_*` fallback except the labelled one for lists of people (rule 34).
 - **Which Action**: `cost_action` (v2).
 - **Role in an Action**: `nomination_nomination` (v1) and the leadership tables (v2).
 - **What happened**: activities (v2 now, v1 for history).
@@ -44,7 +44,9 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
    - COST-membership country: `country_affiliation.id`.
    - Bridge: `country.affiliation_id`.
    - v1 `countryId` values are affiliation ids.
-4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About half of all users and 17.8% of nominated people have no primary affiliation (counts: JOIN_GUIDE section 2, table), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation"); a lookup via `professional_affiliation.user_id` recovers only 7 of them (JOIN_GUIDE section 2). Never fall back to `zzz_*` tables.
+4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About half of all users and 17.8% of nominated people have no primary affiliation (counts: JOIN_GUIDE section 2, table), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation");
+   - A lookup via `professional_affiliation.user_id` recovers only 7 of them (JOIN_GUIDE section 2).
+   - Do not fall back to `zzz_*` tables in KPIs; for lists of people the labelled priority fallback in JOIN_GUIDE section 2 ("Fallback priority") is allowed.
    - For a nomination, the country of the nomination's own affiliation wins over the primary affiliation's country when they differ (JOIN_GUIDE section 3).
 5. **Activity data lives in two places.** For multi-year reporting, UNION v1 (`instrument_*`, `expenditure_expenditures`) with v2 (`activity`, `participant`, `expenses_claim`). v2 activities reach their Action through `activity_group.financial_period_id` → `cost_action_financial_period.action_id` (a view on the v1 table), or through the group tree (`ag.parent_id = cost_action.activity_group_id`).
    - **Overlap**: 24,277 of 153,426 v1 instruments point (`relatedV2ActivityId`) to a v2 activity, but only 18,009 pointers resolve.
@@ -52,7 +54,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
    - Money of a twin pair is not duplicated: the twin's v1 rows are budget lines, rule 31.
 6. **Subtype tables share the activity id.** `meeting.id`, `training_school.id`, `grant.id`, `dissemination.id` and `oersa.id` equal `activity.id`. Use LEFT JOINs to them, since each activity is exactly one subtype.
 7. **Event dates** need an aggregation: `MIN(start)` and `MAX(end)` over `event_session` grouped by `event_id`.
-8. **Action selection**: `cost_action.status_id = 1` is used in the member queries for current Actions. Exclude Innovator Grants with `domain_id != 13` in KPI queries.
+8. **Action selection**: `cost_action.status_id = 1` (Running) is used in the member queries for current Actions. For a past period use `status_id IN (1, 3)` (Running, Complete): `= 1` drops Actions that have since finished. Nomination filters (`expired = 0`) describe the clone date, not the period. Exclude Innovator Grants with `domain_id != 13` in KPI queries.
 9. **`participant_details`** is the institution at the time of participation. It is not the current affiliation.
 10. **Staff rows**: participants with `institution_name LIKE 'Cost Association'` are COST staff. Exclude them for attendance counts.
 11. **Hard-coded lookups**: grant sub-type ids, `beneficiaryCategory` and proposal statuses are written as `CASE` blocks in each query. Check `GLOSSARY.md` and, when in doubt, the lookup tables themselves.
@@ -90,7 +92,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
     - From 2022 v1 still holds 279-497 'STSM' instruments a year without STSM detail, without twins, one expenditure type, 5-13 million a year in total (probes 15, 19c, 19d).
     - Probe 19e: they are `typeOfExpenditure = 1, submitted = 0` budget lines with zero payments, not spend.
     - Ignore them for STSM counts and money; after 2021 STSM is v2 (`grant`, sub_type 7) only.
-34. **`zzz_*` tables are legacy; never use them in new queries.** Their data was migrated to or converted into v2 tables (mapping in JOIN_GUIDE "zzz_ tables"). Queries that read them are legacy and not to be copied.
+34. **`zzz_*` tables are legacy; never use them in new queries.** Their data was migrated to or converted into v2 tables (mapping in JOIN_GUIDE "zzz_ tables"). Queries that read them are legacy and not to be copied. One exception (user, 15 Dec): lists of people may use `zzz_user_institution` as a labelled priority-2 fallback for the institution (JOIN_GUIDE section 2, "Fallback priority"; one record per person with `ROW_NUMBER`, a `source` column and a `-- zzz-allowed:` comment).
 35. **`ecost2db` first, `ecostdb` second.** Use only `ecost2db` whenever that gives the same result quality (user decision, 9 Dec). Use `ecostdb` only where v2 has no equivalent, e.g. `nomination_nomination` for WG members, v1 money and history; say in the delivery why each v1 table is needed. Prefer v2 views that already bridge v1 (`VIEWS.md`) over reading v1 tables directly.
 36. **COST rules change on 1 November of most years** (levels A/B/C, summary in `COST_RULES.md`). Caps, daily allowance formula and eligibility differ by rule version, so a past-window result names the version it assumes. Check `COST_RULES.md` before encoding a business rule (e.g. the limit of 8 concurrent WG memberships, new in 2026).
 

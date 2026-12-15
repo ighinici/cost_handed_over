@@ -37,7 +37,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | `SCHEMA_INVENTORY.md` | *(generated)* All 402 tables grouped by prefix. |
 
 ### `queries/` (new drafts)
-Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ), `q_wg_members_ref_period.sql` (WG members of Actions running in the SGA period of `:starting_year`), `q_gh_countries_running_nov2024_oct2026.sql` (affiliation countries of the ASSIGNED Grant Holders of Actions running 1 Nov 2024 - 31 Oct 2026, with ITC flag, plus state/duplicate checks).
+Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Their result files go in `queries/results/` (CSV, **contain personal data**, git-ignored via `*.csv`; summarise with `tools/csv_summary.py`). Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ), `q_wg_members_priority_affiliation.sql` (v2 first, legacy as labelled fallback via `ROW_NUMBER`), `q_wg_members_priority_affiliation_v2.sql` (same without the legacy table: falls back to the person's other `professional_affiliation` rows), `q_wg_members_ref_period.sql` (WG members of Actions running in the SGA period of `:starting_year`), `q_gh_countries_running_nov2024_oct2026.sql` (affiliation countries of the ASSIGNED Grant Holders of Actions running 1 Nov 2024 - 31 Oct 2026, with ITC flag, plus state/duplicate checks).
 
 ### `reference/queries/` (building-block queries, all validated statically)
 | File | What it holds |
@@ -58,6 +58,7 @@ Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. A
 | `check_query.py` | Static validator: checks tables and columns of a `.sql` file against the newest schema export, warns on sensitive columns and, when `sqlglot` is installed (project venv), checks MySQL syntax. Also `--table <name>` and `--find <column fragment>` for lookups. |
 | `build_reference.py` | Regenerates `COLUMNS_*`, `FK_COLUMN_MAP`, `SCHEMA_INVENTORY` and `VIEW_DEFINITIONS` after `schema/` is refreshed. |
 | `check_all.py` | Consistency check after any edit: validates every query in `reference/queries/`, heading numbers, the rule count of `CONTEXT.md` quoted elsewhere, paths named in `README.md`/`CLAUDE.md`, and over-long lines. Prints ✗ for problems, `!` for warnings. |
+| `csv_summary.py` | Counts for a result CSV (rows, empty cells per column, value counts for named columns) without printing row values; reads quoted line breaks correctly. |
 | `pdf_text.py` | Fallback text extractor for the PDFs in `resources/` (standard library only), for when poppler is missing. Loses table tick marks. |
 | `schema_files.py` | Helper that picks the newest schema file of each kind. |
 

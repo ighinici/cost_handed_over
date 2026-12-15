@@ -14,7 +14,8 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 5. Write the query, then **validate it**: `python3 -I tools/check_query.py path/to/query.sql`. Fix every ✗. Treat ! as a prompt: justify or remove a sensitive column, fix a flag-versus-id join.
 6. Deliver with: the SQL, the assumptions made (which country, snapshot vs current flags, which states counted, date definition), what is unverified, and how to sanity-check the result (e.g. a total that should match a known report). Ask the user to paste any server warnings (HeidiSQL/DBeaver messages) with the result, and name the ones you expect.
    - Every statement you deliver (query, probe, check) lives in a file under `queries/`, in run order; tell the user which statement number to run next, since they run from the file.
-   - Ask for results as a CSV in `misc_info/probe_query_results/` or pasted with the header row, so a wrong result tab shows at once.
+   - Ask for results as a CSV with the header row, so a wrong result tab shows at once: in `queries/results/` for a draft in `queries/`, in `misc_info/probe_query_results/` for a probe. Both hold personal data and are git-ignored (`*.csv`).
+   - Read a result file with `python3 -I tools/csv_summary.py FILE.csv [COLUMN ...]` (counts only, no row values); a hand-made `splitlines()` splits rows at quoted line breaks.
 
 ## File map
 See `README.md` (every file and folder, with the input material). Source of truth for findings: `reference/JOIN_GUIDE.md` (joins, value lists, overlap) and `reference/CONTEXT.md` (rules). Names behind codes (statuses, domains, categories, grant types, positions): `reference/LOOKUP_TABLES.md` (raw CSVs in `data/`). Raw probe results: `misc_info/probe_query_results/<probe>.csv`; never copy them into docs (they contain personal data).
@@ -26,6 +27,7 @@ PDFs in `resources/` are summarised in `reference/COST_RULES.md`. To re-read one
 - Python tools: the user runs them from a Windows VSCode terminal with the project venv (`uv run python -I tools/check_all.py`, or `.venv\Scripts\python.exe -I ...`). Commands in these docs say `python3 -I`, which is Claude's WSL shell: standard library only, no venv packages. `tools/*.py` must keep working without them; `sqlglot` adds a MySQL syntax check when present. Windows paths do not see WSL `/tmp`.
 - Qualify tables with the database (`ecost2db.user`, `ecostdb.nomination_nomination`).
 - The server is **MySQL 8.x** (a platform view uses `ROW_NUMBER() OVER`), so window functions, CTEs and `JSON_EXTRACT` are fine. The exact minor version has not been recorded.
+- Input values are written as `:name` (e.g. `:starting_year`); HeidiSQL and DBeaver ask for them when the statement runs. Name them in the file header.
 - The user's client treats a blank-line/`;`-separated file as a script: put one statement per block, end with `;`, and tell them to run statements separately (a pasted multi-statement block caused error 1064 once).
 - `grant` is a reserved word: `ecost2db.grant` works as qualified (existing queries do this); use `` `grant` `` when unqualified. Same for the `event_session` column `` `end` ``.
 - Group and count people once: `user.duplicate_of_id IS NULL AND user.is_deleted IS NULL`.
