@@ -11,6 +11,7 @@ What it checks (static, no database needed):
   3. Simple `SELECT cols FROM table` subselects: the listed columns exist.
   4. Warns when a query selects columns known to hold secrets or bank data.
   5. Warns on every ecostdb (v1) table used (CONTEXT rule 35) and on every zzz_ table (legacy, rule 34).
+  5b. Warns when a join equates a flag column (tinyint/bit, e.g. is_itc) with an id column (e.g. affiliation_id).
   6. With sqlglot installed (the project venv has it): every statement must parse as MySQL (syntax errors are ✗, e.g. error 1064 causes).
      Without sqlglot this check is skipped silently, so the tool still runs with the standard library only.
 It does NOT resolve aliases of derived tables/CTEs and does not check types or join logic.
@@ -53,6 +54,8 @@ def resolve(C, db, t):
 
 TP = re.compile(r'\b(?:FROM|JOIN)\s+`?(?:(\w+)`?\.`?)?(\w+)`?(?:\s+(?:AS\s+)?`?(\w+)`?)?', re.I)
 COLREF = re.compile(r'`?\b([A-Za-z_]\w*)`?\.`?([A-Za-z_]\w*)`?(?!\s*\()')
+EQ = re.compile(r'`?\b([A-Za-z_]\w*)`?\.`?([A-Za-z_]\w*)`?\s*=\s*`?\b([A-Za-z_]\w*)`?\.`?([A-Za-z_]\w*)`?(?!\s*[.(])')
+IDLIKE = re.compile(r'(^id$|_id$)', re.I)
 SIMPLE = re.compile(r'\bselect\s+(?:distinct\s+)?([^()]*?)\s+from\s+`?(?:(\w+)`?\.`?)?(\w+)`?(?:\s+(?:as\s+)?(\w+))?',
                     re.I | re.S)
 
@@ -82,6 +85,8 @@ def check(path, C):
 def check_statement(t, C):
     t = re.sub(r'\binformation_schema\.\w+', 'information_schema_x', t, flags=re.I)
     alias, problems, warns = {}, [], []
+    if re.search(r'\b(?:instrument_FinancialPeriod|cost_action_financial_period)\b', t, re.I) and not re.search(r'\bfp\.deleted\b|financial_?period\w*\.deleted\b|\bdeleted\b', t, re.I):
+        warns.append("financial period without a deleted filter: cancelled periods are marked deleted, not removed; add fp.deleted = 0 (JOIN_GUIDE section 4)")
     if re.search(r'utf8mb3', t, re.I):
         warns.append("utf8mb3 is deprecated in MySQL 8 (warning 3719): compare the numeric parts of the value, or use utf8mb4")
     if re.search(r'(?:convert|cast)\s*\(\s*(?:\w+\.)?nodeid\s*(?:,\s*unsigned|as\s+unsigned)', t, re.I):
@@ -112,6 +117,14 @@ def check_statement(t, C):
                 problems.append(f'unknown column: {d}.{tb}.{c}  (via alias {a})')
             elif SENSITIVE.search(c):
                 warns.append(f'sensitive column: {d}.{tb}.{c}')
+    for m in EQ.finditer(t):  # a flag column (tinyint/bit) equated with an id column is almost always a wrong join key
+        (a1, c1), (a2, c2) = (m.group(1), m.group(2)), (m.group(3), m.group(4))
+        if a1.lower() in alias and a2.lower() in alias:
+            (d1, t1), (d2, t2) = alias[a1.lower()], alias[a2.lower()]
+            if c1.lower() in C[d1][t1] and c2.lower() in C[d2][t2]:
+                for fa, fc, fd, ft, ia, ic in ((a1, c1, d1, t1, a2, c2), (a2, c2, d2, t2, a1, c1)):
+                    if C[fd][ft][fc.lower()][1] in ('tinyint', 'bit') and not IDLIKE.search(fc) and IDLIKE.search(ic):
+                        warns.append(f'join compares flag {fa}.{fc} with id column {ia}.{ic}: wrong join key? (e.g. is_itc = affiliation_id)')
     for m in SIMPLE.finditer(t):
         lst, db, tab, _ = m.groups()
         if re.match(r'\s*(?:left|right|inner|cross|natural|straight_join|join|,)', t[m.end():m.end() + 30], re.I):

@@ -1,3 +1,20 @@
+## Timeline
+
+1. Up to about 2012, the only data was an address kept in the user table
+- that data is requested even today, but only the phone number is in use.
+
+2. From 2012 to 2024 the concept of user institution was introduced,
+to support the first versions of international cooperation, called 'non cost country participation'
+
+3. In 2020, for simplification, the international cooperation project was included
+- we added a set of unique institutions from a close list approved by the CSO
+- participation was based on representing those institutions but they where not linked directly to users (this project is legacy, I mention it only for historical reasons)
+
+4. In 2024 the "Unique Organisations" project triggered the migration of varios to a new structure in ecost2db. The former structures were renamed to zzz_ and no longer in use because the data was now migrated to the new structures:
+- International cooperation to a new structure
+- Grant Holder participation to a new structure
+- User Institutions to a new structure
+
 ## General structure of how data was migrated from tables in ecostdb to tables in ecost2db
 
 ecostdb.zzz_cgs_ActionGH => ecost2db.grant_holder

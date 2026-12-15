@@ -11,7 +11,7 @@ Checks (✗ = must fix, ! = warning):
   5. Hand-written reference lines over 600 characters outside tables (one fact per line keeps edits and grep targeted).
   6. Numbered rules (also `14a.` style) in CONTEXT.md all sit under its "Rules that prevent most errors" heading.
   7. Warns when `zzz_` (legacy tables, CONTEXT rule 34) is named in a hand-written doc outside ZZZ_ALLOWED.
-  8. Every hand-written reference/*.md, every tools/*.py and every top-level folder is named in README.md.
+  8. Every hand-written reference/*.md, every tools/*.py, every top-level file in misc_info/ and every top-level folder is named in README.md.
   9. Probe status: a probe heading in reference/queries/07_schema_probes.sql marked OPEN must be listed in reference/OPEN_QUESTIONS.md;
      one marked answered must not be listed there as still open (a struck-through ~~Probe N~~ line is fine).
 Exit code 1 when any ✗ is printed.
@@ -148,6 +148,8 @@ def check_readme_coverage():
     items = [os.path.join('reference', f) for f in os.listdir(os.path.join(ROOT, 'reference'))
              if f.endswith('.md')]
     items += [os.path.join('tools', f) for f in os.listdir(os.path.join(ROOT, 'tools')) if f.endswith('.py')]
+    items += [os.path.join('misc_info', f) for f in os.listdir(os.path.join(ROOT, 'misc_info'))
+              if os.path.isfile(os.path.join(ROOT, 'misc_info', f))]
     items += [d + '/' for d in os.listdir(ROOT)
               if os.path.isdir(os.path.join(ROOT, d)) and not d.startswith(('.', '__'))]
     for rel in sorted(items):

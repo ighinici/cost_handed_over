@@ -25,6 +25,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 |---|---|
 | `CONTEXT.md` | The rules and gotchas (36 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
 | `JOIN_GUIDE.md` | Verified join columns for each chain (Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting), code and value lists, v1/v2 overlap findings, group kinds, sensitive columns. |
+| `LOOKUP_TABLES.md` | The names behind the codes (countries and affiliation categories, Action status and domains, SGA periods, positions, grant types and caps, v1 instrument, meeting and status lists), read from the CSVs in `data/`. |
 | `OPEN_QUESTIONS.md` | What is still unknown: questions to ask platform developers, data colleagues and rules owners, and the next probes and installations. |
 | `COST_RULES.md` | What the COST rules (levels A, B, C and the glossary, in `resources/`) say about activity types, positions, eligibility, reimbursement amounts, grants and sanctions. Read it for any question about what is allowed or how much. |
 | `GLOSSARY.md` | Terms, acronyms, lookup values (grant types, statuses, affiliation categories, positions), claim workflows, the official YRI definition. |
@@ -36,7 +37,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | `SCHEMA_INVENTORY.md` | *(generated)* All 402 tables grouped by prefix. |
 
 ### `queries/` (new drafts)
-Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ).
+Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ), `q_wg_members_ref_period.sql` (WG members of Actions running in the SGA period of `:starting_year`), `q_gh_countries_running_nov2024_oct2026.sql` (affiliation countries of the ASSIGNED Grant Holders of Actions running 1 Nov 2024 - 31 Oct 2026, with ITC flag, plus state/duplicate checks).
 
 ### `reference/queries/` (building-block queries, all validated statically)
 | File | What it holds |
@@ -80,6 +81,9 @@ Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. A
 
 Summary of all four: `reference/COST_RULES.md`.
 
+### `data/` (aggregated tables: lookup and value lists)
+One CSV per table, named `<database>.<table>.csv` (the file for `grant_sub_type` has a double dot). No personal data. Decoded in `reference/LOOKUP_TABLES.md`; frequency tables, row counts and yearly aggregates are still to be requested (`OPEN_QUESTIONS.md` section 2).
+
 ### `schema/` (exports from the databases; newest file per kind is used)
 | Pattern | Content |
 |---|---|
@@ -92,9 +96,11 @@ Summary of all four: `reference/COST_RULES.md`.
 | Item | Content |
 |---|---|
 | `grant_types.txt` | Colleague's notes on grant types and the SQL logic for STSM/reimbursements. |
-| `migration_of_zzz_tables.txt` | Which v2 table replaces each `zzz_` table. The `zzz_` tables are legacy: do not use them in new queries. |
+| `migration_of_zzz_tables.txt` | Timeline of the institution data (before 2012, 2012-2024, 2020, 2024 Unique Organisations migration) and which v2 table replaces each `zzz_` table. The `zzz_` tables are legacy: do not use them in new queries. |
+| `financial_periods.txt` | Colleague's note: a financial period is one-to-one with an AGA; cancelled periods are marked `deleted` and must be excluded. |
+| `nomination_affiliation_users.txt` | Colleague's rule: when the nomination's affiliation country differs from the user's primary affiliation country, use the nomination's ISO country. |
 | `proposal_statuses.txt`, `proposal_funder_types.txt` | Value lists for proposal statuses and funder types. |
-| `probe_query_results/` | 53 raw result files (`q1a` … `q20b`) of the probes in `reference/queries/07_schema_probes.sql`, run on 7 Dec 2026. **They contain personal names and e-mails in some files: do not copy them into documents.** DBeaver exports: thousands separators, `dd/mm/yyyy` dates, `[NULL]`. |
+| `probe_query_results/` | One raw result file per probe run (`q1a`, `q2a`, …) for the probes in `reference/queries/07_schema_probes.sql` and `queries/`; first batch run on 7 Dec 2026. **They contain personal names and e-mails in some files: do not copy them into documents.** DBeaver exports: thousands separators, `dd/mm/yyyy` dates, `[NULL]`. |
 
 ### `elwin/`
 | Item | Content |

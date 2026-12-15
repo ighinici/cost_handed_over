@@ -143,7 +143,7 @@ sesa_proposal (statusId: 1 deleted, 12 not submitted, 8 unsuccessful, 10 success
 - `WG_MEMBER`, `WG_LEADER`: `<action_workgroup.id>` (v1), then `action_workgroup.action_cgs_action_id` gives the Action.
 - `REVIEW_PANEL_MEMBER`: `'<country_id>.…'` (the first part is a country).
 
-**Data migrated v1 → v2** (`misc_info/migration_of_zzz_tables.txt`; the `zzz_` tables are legacy and not to be used):
+**Data migrated v1 → v2** (`misc_info/migration_of_zzz_tables.txt`, with the timeline of the institution data in JOIN_GUIDE section 2; the `zzz_` tables are legacy and not to be used):
 
 | v1 | v2 |
 |---|---|

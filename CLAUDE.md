@@ -11,11 +11,13 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 2. Find the right chain in `reference/JOIN_GUIDE.md` (verified join columns for Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting).
 3. Look up **every table you use**: `python3 -I tools/check_query.py --table <name>`, or `--find <column fragment>`. Never guess a column name; search `reference/VIEW_DEFINITIONS.md` only with `grep -l` or `| cut -c1-200` (its lines run to thousands of characters), and read one view with `sed -n`; v1 spelling is irregular (`selectedExpert_id`, `user_user_user_id`, `action_cgs_action_id`).
 4. Use `ecost2db` first, `ecostdb` second (CONTEXT rule 35). Prefer the platform's v2 views where they exist (`reference/VIEWS.md`). Check `reference/queries/` for a similar building block (files 01-08) and `elwin/`, `elma/`, `dev/` for an existing real query. Reuse the pattern; do not copy blindly (see "Known broken").
-5. Write the query, then **validate it**: `python3 -I tools/check_query.py path/to/query.sql`. Fix every ✗. Treat ! (sensitive columns) as a prompt to justify or remove the column.
+5. Write the query, then **validate it**: `python3 -I tools/check_query.py path/to/query.sql`. Fix every ✗. Treat ! as a prompt: justify or remove a sensitive column, fix a flag-versus-id join.
 6. Deliver with: the SQL, the assumptions made (which country, snapshot vs current flags, which states counted, date definition), what is unverified, and how to sanity-check the result (e.g. a total that should match a known report). Ask the user to paste any server warnings (HeidiSQL/DBeaver messages) with the result, and name the ones you expect.
+   - Every statement you deliver (query, probe, check) lives in a file under `queries/`, in run order; tell the user which statement number to run next, since they run from the file.
+   - Ask for results as a CSV in `misc_info/probe_query_results/` or pasted with the header row, so a wrong result tab shows at once.
 
 ## File map
-See `README.md` (every file and folder, with the input material). Source of truth for findings: `reference/JOIN_GUIDE.md` (joins, value lists, overlap) and `reference/CONTEXT.md` (rules). Raw probe results: `misc_info/probe_query_results/<probe>.csv`; never copy them into docs (they contain personal data).
+See `README.md` (every file and folder, with the input material). Source of truth for findings: `reference/JOIN_GUIDE.md` (joins, value lists, overlap) and `reference/CONTEXT.md` (rules). Names behind codes (statuses, domains, categories, grant types, positions): `reference/LOOKUP_TABLES.md` (raw CSVs in `data/`). Raw probe results: `misc_info/probe_query_results/<probe>.csv`; never copy them into docs (they contain personal data).
 
 Extract the handover text with Python's `zipfile` (`elwin/Handover.docx`; read only).
 PDFs in `resources/` are summarised in `reference/COST_RULES.md`. To re-read one: `pdftotext -layout -f N -l N <pdf> -`; for tables of ticks use the `Read` tool with `pages` (images). No package installs here (standard library only); `tools/pdf_text.py` is the fallback if poppler is missing.

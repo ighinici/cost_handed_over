@@ -13,6 +13,7 @@ periods AS (
     UNION ALL SELECT 'SGA12', DATE '2022-11-01', DATE '2023-10-31'
     UNION ALL SELECT 'SGA13', DATE '2023-11-01', DATE '2024-10-31'
     UNION ALL SELECT 'SGA21', DATE '2024-11-01', DATE '2025-10-31'
+    UNION ALL SELECT 'SGA22', DATE '2025-11-01', DATE '2026-10-31'
 ),
 outermost_regions AS (                         -- level-2 region.code -> label (codes from probe)
     SELECT 'France: French Guyana'    AS region_label, 'FR93' AS code_prefix
@@ -68,10 +69,12 @@ SELECT o.region_label,
        COALESCE(SUM(CASE WHEN c.sga = 'SGA12' AND c.member_type = 'MC' THEN c.members END), 0) AS MC_members_SGA12,
        COALESCE(SUM(CASE WHEN c.sga = 'SGA13' AND c.member_type = 'MC' THEN c.members END), 0) AS MC_members_SGA13,
        COALESCE(SUM(CASE WHEN c.sga = 'SGA21' AND c.member_type = 'MC' THEN c.members END), 0) AS MC_members_SGA21,
+       COALESCE(SUM(CASE WHEN c.sga = 'SGA22' AND c.member_type = 'MC' THEN c.members END), 0) AS MC_members_SGA22,
        COALESCE(SUM(CASE WHEN c.sga = 'SGA11' AND c.member_type = 'WG' THEN c.members END), 0) AS WG_members_SGA11,
        COALESCE(SUM(CASE WHEN c.sga = 'SGA12' AND c.member_type = 'WG' THEN c.members END), 0) AS WG_members_SGA12,
        COALESCE(SUM(CASE WHEN c.sga = 'SGA13' AND c.member_type = 'WG' THEN c.members END), 0) AS WG_members_SGA13,
-       COALESCE(SUM(CASE WHEN c.sga = 'SGA21' AND c.member_type = 'WG' THEN c.members END), 0) AS WG_members_SGA21
+       COALESCE(SUM(CASE WHEN c.sga = 'SGA21' AND c.member_type = 'WG' THEN c.members END), 0) AS WG_members_SGA21,
+       COALESCE(SUM(CASE WHEN c.sga = 'SGA22' AND c.member_type = 'WG' THEN c.members END), 0) AS WG_members_SGA22
 FROM outermost_regions o
 LEFT JOIN counts c ON c.region_label = o.region_label
 GROUP BY o.region_label

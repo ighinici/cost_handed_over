@@ -20,7 +20,7 @@ FROM ecost2db.expenses_claim ec
 JOIN ecost2db.participant part       ON part.id = ec.participant_id
 JOIN ecost2db.activity act           ON act.id  = part.activity_id
 JOIN ecost2db.activity_group ag      ON ag.id   = act.group_id
-JOIN ecostdb.instrument_FinancialPeriod fp ON fp.id = ag.financial_period_id   -- v1 bridge
+JOIN ecostdb.instrument_FinancialPeriod fp ON fp.id = ag.financial_period_id AND fp.deleted = 0   -- v1 bridge
 JOIN ecost2db.cost_action ca         ON ca.id   = fp.actionId
 LEFT JOIN ecost2db.participant_details pd ON pd.participant_id = part.id
 LEFT JOIN ecost2db.country cc        ON cc.code = pd.institution_country_code
@@ -82,7 +82,7 @@ FROM ecostdb.expenditure_expenditures ee
 JOIN ecostdb.instrument_CostInstrument ic  ON ic.id  = ee.instrument_id
 JOIN ecostdb.instrument_Beneficiary ben    ON ben.id = ee.beneficiary_id
 JOIN ecostdb.instrument_ActionWorkplan awp ON awp.id = ic.workplanId
-JOIN ecostdb.instrument_FinancialPeriod fp ON fp.id  = awp.periodId
+JOIN ecostdb.instrument_FinancialPeriod fp ON fp.id  = awp.periodId AND fp.deleted = 0
 JOIN ecost2db.cost_action ca               ON ca.id  = fp.actionId
 WHERE ee.typeOfExpenditure = 4
   AND fp.title NOT LIKE 'PAYG%';

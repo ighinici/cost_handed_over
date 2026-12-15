@@ -15,11 +15,11 @@ Items marked *(query)* were inferred from query code, not documented. Rules, amo
 | **SESA** | Submission, Evaluation, Selection and Approval: the Open Call system since 2015. Reformed several times; the latest reform is for oc-2026-1. |
 | **Open Call (OC)** | The yearly call for Action proposals. Calls are named `oc-YYYY-n`. Table `sesa_calendar`. |
 | **SGA / AGA** | Specific Grant Agreement (COST ↔ EC) / Action Grant Agreement (COST ↔ Action Grant Holder). In the activity data, `activity_group.name` looks like `AGA-CAxxxxx…` *(query)*. |
-| **Grant Holder (GH)** | The institution administering an Action's money. v2 `grant_holder`. |
+| **Grant Holder (GH)** | The institution administering an Action's money. v2 `grant_holder`; only `state = 'ASSIGNED'` counts (other states inferred as not a GH; JOIN_GUIDE section 3). |
 | **W&BP** | Work and Budget Plan: the Action's yearly plan, run through the AGA. v1 `instrument_ActionWorkplan`. |
 | **Grant types** | `grant_sub_type` 1 VNS; 2 VM; 3-4 DCG; 5-6 ITC Conference (old, until 2024-11-01); 7 STSM; 8-9 ITC Conference (new); 10-11 YRI Conference. `grid_statistics_*` miss grant types 6 and 7 (see `VIEWS.md`). |
 | **cost_action_status** | 1 Running, 2 New (CSO approved), 3 Complete, 4 Proposed. |
-| **Financial year / period** | 1 Nov – 31 Oct; the default "year" for COST and for Action Open Calls (OC). SGA periods follow the same logic (table below). v1 `instrument_FinancialPeriod`. |
+| **Financial year / period** | 1 Nov – 31 Oct; the default "year" for COST and for Action Open Calls (OC). SGA periods follow the same logic (table below). v1 `instrument_FinancialPeriod`; one period = one AGA. A cancelled period is marked `deleted`, never removed: always filter `fp.deleted = 0` (JOIN_GUIDE section 4). |
 | **SGA period** | A one-year Specific Grant Agreement period, 1 Nov – 31 Oct (user, 10 Dec): SGA 1.1 = 2021-11-01 to 2022-10-31; 1.2 = 2022-11-01 to 2023-10-31; 1.3 = 2023-11-01 to 2024-10-31; 2.1 = 2024-11-01 to 2025-10-31; 2.2 = 2025-11-01 to 2026-10-31; 3.1 = 2026-11-01 to 2027-10-31; 3.2 = 2027-11-01 to 2028-10-31. SGA 1, 2 and 3 group the periods (1.x, 2.x, 3.x). |
 | **FSAC** | Administrative-cost allowance for the Grant Holder, calculated as 15% of incurred spend. It is not stored as an activity. |
 | **PAYG / AGA** | Two kinds of financial-period activity groups. **AGA** groups `AGA-<code>-<n>` belong to a financial period (decentralised, `centralized_management = 0`). **PAYG** groups `PAYG-<code>` are for centrally organised events, have no period and `centralized_management = 1`. v1 periods titled `PAYG%` are excluded by existing queries with `title NOT LIKE 'PAYG%'`. |
@@ -124,6 +124,7 @@ Items marked *(query)* were inferred from query code, not documented. Rules, amo
 ## Database shorthand
 | Term | Meaning |
 |---|---|
+| **Lookup values** | Names behind status, type, category and domain codes: `LOOKUP_TABLES.md`. |
 | **zzz_** | v1 legacy tables, migrated into v2 (`misc_info/migration_of_zzz_tables.txt`). **Not to be used in new queries**; mapping in JOIN_GUIDE "zzz_ tables". |
 | **HeidiSQL** | The client used to query the nightly clone. Needs the office network or VPN, about 8:00–19:00 on weekdays. |
 | **Grafana** | Dashboards on top of v2 views, with the KPI queries in `dev/queries_kpi_dev`. |

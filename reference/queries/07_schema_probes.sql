@@ -10,7 +10,7 @@
 --  20b (FA_R/PR2_R nodeId = report id, confirmed), 19a re-run unchanged. 14d (EMPTY: twins have no type-4 submitted expenditure), 19c (v1 STSM rows from 2022: no detail, all with expenditures).
 --  14e (twin rows are all type 1, submitted 0), 19d (about one per Action and year, 5-13M a year).
 --  19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
---  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 answered 10 Dec (q22.csv, JOIN_GUIDE section 2). Probe 23 answered 11 Dec (q23.csv, JOIN_GUIDE section 2). Probe 24 answered 11 Dec (q24.csv, JOIN_GUIDE section 2); see also reference/OPEN_QUESTIONS.md.
+--  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 answered 10 Dec (q22_202311-202410_20261210.csv, JOIN_GUIDE section 2). Probe 23 answered 11 Dec (q23.csv, JOIN_GUIDE section 2). Probe 24 answered 11 Dec (q24.csv, JOIN_GUIDE section 2); see also reference/OPEN_QUESTIONS.md.
 -- Run each statement separately. Read-only. Column names verified against schema/*_schema_20261207.csv.
 
 -- Probe 11. Names behind the status codes (small lookup tables)
@@ -233,7 +233,7 @@ JOIN ecost2db.user u ON u.id = n.user_user_user_id AND u.duplicate_of_id IS NULL
 WHERE n.position IN ('WG_MEMBER', 'MC_DELEGATE') AND n.expired = 0 AND n.deleted = 0
 GROUP BY 1;
 
--- Probe 22 (ANSWERED 10 Dec, q22.csv). Why do the two developer ITC-participation methods differ for 1 Nov 2023 - 31 Oct 2024?
+-- Probe 22 (ANSWERED 10 Dec, q22_202311-202410_20261210.csv for 2023-24; rerun 15 Dec for 2024-25: q22_202411-202510_20261215.csv). Why do the two developer ITC-participation methods differ for 1 Nov 2023 - 31 Oct 2024?
 -- Lists every (Action, ITC country) pair counted by only one method, with flags that explain it.
 -- v1 = dev/queries_kpi_dev/q_country_itc_pct_participation_v1.sql (MC delegates from nomination nodeId),
 -- v2 = ..._v2.sql (MC delegates from the view cost_action_member_country_nomination). WG members are identical in both.

@@ -22,7 +22,7 @@ SELECT ca.code AS action_code,
 FROM ecost2db.`grant` g
 JOIN ecost2db.activity act         ON act.id = g.id
 JOIN ecost2db.activity_group ag    ON ag.id = act.group_id
-JOIN ecost2db.cost_action_financial_period fp ON fp.id = ag.financial_period_id   -- or the v1 table, see 03
+JOIN ecost2db.cost_action_financial_period fp ON fp.id = ag.financial_period_id AND fp.deleted = 0   -- or the v1 table, see 03
 JOIN ecost2db.cost_action ca       ON ca.id = fp.action_id
 JOIN ecost2db.participant part     ON part.activity_id = act.id
 LEFT JOIN ecost2db.participant_details pd ON pd.participant_id = part.id
@@ -46,7 +46,7 @@ SELECT ca.code AS action_code, h.id AS honorarium_id, h.reference_date, h.defaul
 FROM ecost2db.honorarium h
 JOIN ecost2db.activity act         ON act.id = h.id
 JOIN ecost2db.activity_group ag    ON ag.id = act.group_id
-JOIN ecost2db.cost_action_financial_period fp ON fp.id = ag.financial_period_id
+JOIN ecost2db.cost_action_financial_period fp ON fp.id = ag.financial_period_id AND fp.deleted = 0
 JOIN ecost2db.cost_action ca       ON ca.id = fp.action_id
 LEFT JOIN ecost2db.participant part ON part.activity_id = act.id
 LEFT JOIN ecost2db.expenses_claim ec ON ec.participant_id = part.id;
@@ -74,7 +74,7 @@ SELECT part.id AS participant_id, part.user_id,
        MAX(pat.attended) AS attended_any_day, COUNT(pat.day) AS days_recorded,
        ec.total_amount IS NOT NULL AS has_claim
 FROM ecost2db.cost_action ca
-JOIN ecost2db.cost_action_financial_period fp ON fp.action_id = ca.id
+JOIN ecost2db.cost_action_financial_period fp ON fp.action_id = ca.id AND fp.deleted = 0
 JOIN ecost2db.activity_group ag    ON ag.financial_period_id = fp.id
 JOIN ecost2db.activity act         ON act.group_id = ag.id
 JOIN ecost2db.meeting mt           ON mt.id = act.id

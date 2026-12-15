@@ -37,7 +37,7 @@ affiliation AS (               -- exactly one row per user: the primary affiliat
     LEFT JOIN ecost2db.country_affiliation ca ON ca.id = c.affiliation_id
 )
 
-/*
+
 SELECT DISTINCT
     act.code                       AS action_code,
     act.subject                    AS action_title,
@@ -60,8 +60,8 @@ JOIN ecost2db.user u          ON u.id = wg.user_id
                              AND u.is_deleted IS NULL
 LEFT JOIN ecost2db.email em   ON em.id = u.primary_email_id
 LEFT JOIN affiliation aff     ON aff.user_id = u.id;
-*/
 
+/*
 SELECT COUNT(*) AS row_count
 FROM (
 	SELECT DISTINCT
@@ -86,4 +86,6 @@ FROM (
 	                             AND u.is_deleted IS NULL
 	LEFT JOIN ecost2db.email em   ON em.id = u.primary_email_id
 	LEFT JOIN affiliation aff     ON aff.user_id = u.id
-) t;
+) t
+where institution_name is null;
+*/

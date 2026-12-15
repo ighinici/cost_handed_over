@@ -44,7 +44,8 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
    - COST-membership country: `country_affiliation.id`.
    - Bridge: `country.affiliation_id`.
    - v1 `countryId` values are affiliation ids.
-4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About 47% of people (253,970 of 542,381) have no primary affiliation (JOIN_GUIDE section 2), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation"); a lookup via `professional_affiliation.user_id` recovers only 7 of them (JOIN_GUIDE section 2). Never fall back to `zzz_*` tables.
+4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About half of all users and 17.8% of nominated people have no primary affiliation (counts: JOIN_GUIDE section 2, table), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation"); a lookup via `professional_affiliation.user_id` recovers only 7 of them (JOIN_GUIDE section 2). Never fall back to `zzz_*` tables.
+   - For a nomination, the country of the nomination's own affiliation wins over the primary affiliation's country when they differ (JOIN_GUIDE section 3).
 5. **Activity data lives in two places.** For multi-year reporting, UNION v1 (`instrument_*`, `expenditure_expenditures`) with v2 (`activity`, `participant`, `expenses_claim`). v2 activities reach their Action through `activity_group.financial_period_id` → `cost_action_financial_period.action_id` (a view on the v1 table), or through the group tree (`ag.parent_id = cost_action.activity_group_id`).
    - **Overlap**: 24,277 of 153,426 v1 instruments point (`relatedV2ActivityId`) to a v2 activity, but only 18,009 pointers resolve.
    - Exclude a v1 instrument from a union only when its v2 twin exists (`NOT EXISTS ... activity a WHERE a.id = ic.relatedV2ActivityId`).
@@ -62,7 +63,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
     - `VIEW_DEFINITIONS.md` has the SQL.
     - They read v1 tables directly, so they carry the platform's own logic (positions, financial periods, statistics).
     - Prefer them to re-deriving.
-14a. **`cost_action_financial_period` = v1 `instrument_FinancialPeriod`** (same rows and ids), so "v2-only" queries reach the same data; the cross-database join is just hidden in the view.
+14a. **`cost_action_financial_period` = v1 `instrument_FinancialPeriod`** (same rows and ids), so "v2-only" queries reach the same data; the cross-database join is just hidden in the view. Always exclude cancelled periods with `fp.deleted = 0` (JOIN_GUIDE section 4).
 15. **Activity types now include honoraria**, and participant subtypes exist per activity type. A total that ignores `honorarium` will miss it.
 16. **Three different "countries" per person/participation**: affiliation country (KPIs), the user's own `country_id`, and the extra country FKs on `participant_details`. State which one you use.
 17. **Look every column up; v1 spelling is irregular** (`selectedExpert_id`, `user_user_user_id`, `action_cgs_action_id`). Run `python3 -I tools/check_query.py query.sql` after writing a query.
