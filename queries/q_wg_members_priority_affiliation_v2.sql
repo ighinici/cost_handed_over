@@ -1,3 +1,4 @@
+-- STATUS: run 15 Dec (queries/results/wg_members_priority_affiliation_v2_20261215.csv)
 -- Working Group members of current Actions with institution, city and country; affiliation read ONLY from ecost2db.
 -- UNTESTED draft. Variant of queries/q_wg_members_priority_affiliation.sql WITHOUT ecostdb.zzz_user_institution.
 -- (WG nominations themselves still come from ecostdb.nomination_nomination + action_workgroup: they exist only in v1, CONTEXT rule 1.)
@@ -11,7 +12,7 @@
 -- `source` shows which was used: 'primary' or 'other_affiliation'. Filter on source = 'primary' to get the same rows
 -- as q_wg_members_current_affiliation.sql.
 --
--- EXPECTATION: JOIN_GUIDE section 2 says only 7 of ~254,000 users without a primary affiliation have any other
+-- EXPECTATION: FINDINGS.md section 1 says only 7 of ~254,000 users without a primary affiliation have any other
 -- professional_affiliation row. This query will probably recover few or none of the 27 people that only the legacy
 -- table filled. Compare with queries/results/wg_members_priority_affiliation_*.csv to see which remain blank.
 -- Country = affiliation country (organisation address). People with no record at all are kept with blanks.

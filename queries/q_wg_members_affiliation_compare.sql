@@ -1,4 +1,5 @@
 -- zzz-allowed: measures the old fallback logic, so it must read the legacy table
+-- STATUS: run 14 Dec (result: FINDINGS.md section 1, fallback priority)
 -- Comparison: old WG-members affiliation logic (elwin/queries_elwin/Query_WG_members.txt) vs the
 -- corrected one (queries/q_wg_members_current_affiliation.sql). UNTESTED draft.
 -- Returns ONLY the WG-member rows (one per Action + person) where institution, city or country differ.

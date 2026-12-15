@@ -1,4 +1,5 @@
 -- zzz-allowed: legacy primary institution is used as a labelled fallback when a person has no v2 primary affiliation
+-- STATUS: run 15 Dec (queries/results/wg_members_priority_affiliation_20261215.csv)
 -- Working Group members of current Actions with institution, city and country, using a PRIORITY ORDER of affiliation sources.
 -- UNTESTED draft. Based on queries/q_wg_members_current_affiliation.sql; same filters and output columns, plus `source`.
 --

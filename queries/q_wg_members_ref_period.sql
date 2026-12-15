@@ -1,3 +1,4 @@
+-- STATUS: untested
 -- Working Group members of Actions that were running at some point in an SGA period, with institution, city, country.
 -- UNTESTED draft. Based on queries/q_wg_members_current_affiliation.sql (same affiliation logic and person filters).
 --

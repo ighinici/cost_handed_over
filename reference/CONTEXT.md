@@ -44,10 +44,11 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
    - COST-membership country: `country_affiliation.id`.
    - Bridge: `country.affiliation_id`.
    - v1 `countryId` values are affiliation ids.
-4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About half of all users and 17.8% of nominated people have no primary affiliation (counts: JOIN_GUIDE section 2, table), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation");
+4. **User country** comes from `user.primary_professional_affiliation_id` → `professional_affiliation` → `organisation_address` → `country`. About half of all users and 17.8% of nominated people have no primary affiliation (counts: FINDINGS.md section 1), so an inner JOIN on this chain drops them. Use a LEFT JOIN and state how they are treated (excluded or reported as "no affiliation");
    - A lookup via `professional_affiliation.user_id` recovers only 7 of them (JOIN_GUIDE section 2).
    - Do not fall back to `zzz_*` tables in KPIs; for lists of people the labelled priority fallback in JOIN_GUIDE section 2 ("Fallback priority") is allowed.
    - For a nomination, the country of the nomination's own affiliation wins over the primary affiliation's country when they differ (JOIN_GUIDE section 3).
+   - Two country chains exist: via the organisation's primary address (developer ITC queries, this rule) and via the affiliation's work address (`dev/q_*_iso_countries.sql`). They differ for only 9 of 289,086 users (FINDINGS.md section 3), so either is fine; say which one a query uses.
 5. **Activity data lives in two places.** For multi-year reporting, UNION v1 (`instrument_*`, `expenditure_expenditures`) with v2 (`activity`, `participant`, `expenses_claim`). v2 activities reach their Action through `activity_group.financial_period_id` → `cost_action_financial_period.action_id` (a view on the v1 table), or through the group tree (`ag.parent_id = cost_action.activity_group_id`).
    - **Overlap**: 24,277 of 153,426 v1 instruments point (`relatedV2ActivityId`) to a v2 activity, but only 18,009 pointers resolve.
    - Exclude a v1 instrument from a union only when its v2 twin exists (`NOT EXISTS ... activity a WHERE a.id = ic.relatedV2ActivityId`).
@@ -100,7 +101,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
 | Need | File |
 |---|---|
 | MC, WG, leadership rosters | `elwin/queries_elwin/Query_*.txt` |
-| ITC participation KPI | `dev/queries_kpi_dev/q_country_itc_pct_participation_v2.sql` (preferred; `_v1` is a cross-check; benchmarks in JOIN_GUIDE section 2) |
+| ITC participation KPI | `dev/queries_kpi_dev/q_country_itc_pct_participation_v2.sql` (preferred; `_v1` is a cross-check; benchmarks in FINDINGS.md section 2) |
 | All payments, claims, budgets | `Q_all_payments.txt`, `Admin queries/` |
 | Participants, v1+v2 | `Unsorted/Query_participation_v1_v2.txt` |
 | Attendance | `Q_attendance.txt`, `Q_attendance_centralised.txt` |

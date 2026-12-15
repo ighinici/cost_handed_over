@@ -10,7 +10,7 @@
 --  20b (FA_R/PR2_R nodeId = report id, confirmed), 19a re-run unchanged. 14d (EMPTY: twins have no type-4 submitted expenditure), 19c (v1 STSM rows from 2022: no detail, all with expenditures).
 --  14e (twin rows are all type 1, submitted 0), 19d (about one per Action and year, 5-13M a year).
 --  19e (those v1 STSM rows are type 1, unsubmitted budget lines, zero payments).
---  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 answered 10 Dec (q22_202311-202410_20261210.csv, JOIN_GUIDE section 2). Probe 23 answered 11 Dec (q23.csv, JOIN_GUIDE section 2). Probe 24 answered 11 Dec (q24.csv, JOIN_GUIDE section 2); see also reference/OPEN_QUESTIONS.md.
+--  Probe 21 answered (10 Dec, q21.csv: 23,060 of 129,205 nominated people have no primary affiliation). Probe 22 answered 10 Dec (q22_202311-202410_20261210.csv, FINDINGS.md section 2). Probe 23 answered 11 Dec (q23.csv, FINDINGS.md section 1). Probe 24 answered 11 Dec (q24.csv, FINDINGS.md section 1); see also reference/OPEN_QUESTIONS.md.
 -- Run each statement separately. Read-only. Column names verified against schema/*_schema_20261207.csv.
 
 -- Probe 11. Names behind the status codes (small lookup tables)
@@ -225,7 +225,7 @@ GROUP BY YEAR(ic.commitementDate), ic.instrumentType, ex.typeOfExpenditure, ex.s
 ORDER BY yr, ex.typeOfExpenditure, ex.submitted;
 
 -- Probe 21 (answered 10 Dec: 106,145 with / 23,060 without a primary affiliation). Do people with an active MC delegate or WG member nomination have a primary affiliation?
--- 47% of all users have none (JOIN_GUIDE section 2); COST_RULES section 4 says participants must mark one as primary.
+-- 47% of all users have none (FINDINGS.md section 1); COST_RULES section 4 says participants must mark one as primary.
 -- If the share without one is small here, the gap is mostly profiles that never joined an Action.
 SELECT (u.primary_professional_affiliation_id IS NULL) AS no_primary_affiliation, COUNT(DISTINCT u.id) AS people
 FROM ecostdb.nomination_nomination n

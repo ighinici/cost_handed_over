@@ -1,3 +1,4 @@
+-- STATUS: run 14 Dec (result: JOIN_GUIDE section 3, Grant Holders)
 -- Countries (affiliation) of the Grant Holders of Actions running between 1 Nov 2024 and 31 Oct 2026 (inclusive), with ITC flag.
 -- Country = country of the Grant Holder's organisation address (grant_holder.organisation_address_id -> country -> country_affiliation).
 -- "Running" = Action dates overlap the window. Innovator Grants (domain_id = 13) excluded (KPI convention).

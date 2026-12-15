@@ -1,3 +1,4 @@
+-- STATUS: run 15 Dec (queries/results/wg_members_current_affiliation_20261215.csv)
 -- Working Group members of current Actions with their institution, city and country.
 -- UNTESTED draft: rewrite of elwin/queries_elwin/Query_WG_members.txt (that file is unchanged).
 --

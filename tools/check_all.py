@@ -14,6 +14,8 @@ Checks (✗ = must fix, ! = warning):
   8. Every hand-written reference/*.md, every tools/*.py, every top-level file in misc_info/ and every top-level folder is named in README.md.
   9. Probe status: a probe heading in reference/queries/07_schema_probes.sql marked OPEN must be listed in reference/OPEN_QUESTIONS.md;
      one marked answered must not be listed there as still open (a struck-through ~~Probe N~~ line is fine).
+  10. Every queries/*.sql draft has a line `-- STATUS: untested` or `-- STATUS: run <date> (<where the result is>)`; the number of untested drafts is printed as a note.
+  11. Item numbers (`12.`, `12a.`) in each `##`/`###` section of reference/OPEN_QUESTIONS.md are unique and ascending.
 Exit code 1 when any ✗ is printed.
 """
 import glob
@@ -32,6 +34,7 @@ ZZZ_ALLOWED = {
     'DB_MAP.md': 'schema inventory: documents the legacy tables as legacy',
     os.path.join('reference', 'FK_RELATIONSHIPS.md'): 'FK inventory: documents the legacy tables as legacy',
     os.path.join('reference', 'GLOSSARY.md'): 'glossary entry that marks the prefix as legacy',
+    os.path.join('reference', 'FINDINGS.md'): 'results of the labelled legacy fallback for lists of people',
 }
 errors, warns, notes = [], [], []
 
@@ -143,6 +146,35 @@ def check_probe_status():
             errors.append(f'OPEN_QUESTIONS.md: probe {n} is marked answered in 07_schema_probes.sql but still listed as open')
 
 
+def check_draft_status():
+    untested = []
+    for f in sorted(glob.glob(os.path.join(ROOT, 'queries', '*.sql'))):
+        rel = os.path.relpath(f, ROOT)
+        head = '\n'.join(open(f, encoding='utf8', errors='ignore').read().split('\n')[:12])
+        m = re.search(r'^--\s*STATUS:\s*(untested|run)\b', head, re.M)
+        if not m:
+            errors.append(f'{rel}: no "-- STATUS: untested" or "-- STATUS: run <date> (<result>)" line in the first 12 lines')
+        elif m.group(1) == 'untested':
+            untested.append(os.path.basename(rel))
+    if untested:
+        notes.append(f'{len(untested)} untested draft(s) in queries/: ' + ', '.join(untested))
+
+
+def check_open_question_numbers():
+    last, section = None, None
+    for n, l in enumerate(read(os.path.join('reference', 'OPEN_QUESTIONS.md')).split('\n'), 1):
+        if l.startswith('#'):
+            last, section = None, l.strip('# ').strip()
+            continue
+        m = re.match(r'^(\d+)([a-z]?)\. ', l)
+        if not m:
+            continue
+        key = (int(m.group(1)), m.group(2))
+        if last is not None and key <= last:
+            errors.append(f'reference/OPEN_QUESTIONS.md:{n}: item {m.group(1)}{m.group(2)} is not after the previous item in section "{section}"')
+        last = key
+
+
 def check_readme_coverage():
     readme = read('README.md')
     items = [os.path.join('reference', f) for f in os.listdir(os.path.join(ROOT, 'reference'))
@@ -166,6 +198,8 @@ def main():
     check_zzz_mentions()
     check_readme_coverage()
     check_probe_status()
+    check_draft_status()
+    check_open_question_numbers()
     check_paths()
     check_long_lines()
     for e in errors:

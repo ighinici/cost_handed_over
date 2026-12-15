@@ -3,7 +3,7 @@
 -- KPIs use the affiliation country from this chain. ecostdb.user_institution (used by older queries) is NOT in the ERD.
 -- Source: Query_MCmembers.txt, Query_affiliation_v1_v2.txt.
 
--- 2a. v2 chain only (users with a migrated primary affiliation; this is only ~53% of people, see JOIN_GUIDE section 2)
+-- 2a. v2 chain only (users with a migrated primary affiliation; this is only ~53% of people, see FINDINGS.md section 1)
 SELECT u.id AS user_id,
        u.first_name, u.last_name, u.gender_code, u.birth_year,
        e.email,
@@ -21,7 +21,7 @@ JOIN ecost2db.country c                   ON c.code = oa.country_code
 JOIN ecost2db.country_affiliation ca      ON ca.id = c.affiliation_id
 LEFT JOIN ecost2db.email e                ON e.id  = u.primary_email_id;
 
--- 2b. All people, with country where a primary affiliation exists (LEFT JOINs: ~47% of people have none, see JOIN_GUIDE section 2).
+-- 2b. All people, with country where a primary affiliation exists (LEFT JOINs: ~47% of people have none, see FINDINGS.md section 1).
 -- No zzz_* fallback: those tables are legacy and must not be used (CONTEXT rule 34).
 -- A user_id lookup in professional_affiliation recovers only 7 of the people without a primary affiliation (probe 2d, 9 Dec), so no fallback is needed.
 SELECT u.id AS user_id, o.name AS institution_name, oa.city, c.affiliation_id AS country_id

@@ -1,4 +1,5 @@
 -- Are the deprecated country_affiliation rows still referenced? (the five old/new pairs: Armenia, Ukraine, Albania, Georgia, India)
+-- STATUS: run 15 Dec (result: JOIN_GUIDE section 2, country; file misc_info/probe_query_results/deprecated_country_affiliation_usage.csv)
 -- RUN 15 Dec (deprecated_country_affiliation_usage.csv; result in JOIN_GUIDE section 2). Read-only, one statement. Ask for the result as CSV in misc_info/probe_query_results/.
 -- Columns: how many Action member-country rows and how many current MC delegate nominations (nodeId country part) use each deprecated id.
 -- If both counts are 0 for a row, the old id is dead and KPIs by country_affiliation.id are not split. If not, join by country code or the new id.

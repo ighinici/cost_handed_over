@@ -25,6 +25,7 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 |---|---|
 | `CONTEXT.md` | The rules and gotchas (36 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
 | `JOIN_GUIDE.md` | Verified join columns for each chain (Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting), code and value lists, v1/v2 overlap findings, group kinds, sensitive columns. |
+| `FINDINGS.md` | The evidence behind the rules: dated results and probe conclusions (user and affiliation coverage, ITC participation benchmarks, developer MC/WG-by-country queries). Rules stay in `JOIN_GUIDE.md` and `CONTEXT.md`. |
 | `LOOKUP_TABLES.md` | The names behind the codes (countries and affiliation categories, Action status and domains, SGA periods, positions, grant types and caps, v1 instrument, meeting and status lists), read from the CSVs in `data/`. |
 | `OPEN_QUESTIONS.md` | What is still unknown: questions to ask platform developers, data colleagues and rules owners, and the next probes and installations. |
 | `COST_RULES.md` | What the COST rules (levels A, B, C and the glossary, in `resources/`) say about activity types, positions, eligibility, reimbursement amounts, grants and sanctions. Read it for any question about what is allowed or how much. |
@@ -111,6 +112,9 @@ One CSV per table, named `<database>.<table>.csv` (the file for `grant_sub_type`
 
 ### `elma/queries_elma/`
 Four real queries (events in non-COST countries with grants, participant activity, a South Africa query, WG members who are female and YRI).
+
+### `dev/` (from the platform developers; read only)
+`countries_gh_actions.sql`, `countries_gh_actions_v2.sql` (+ its CSV): countries of Grant Holders. `q_mc_iso_countries.sql`, `q_wg_iso_countries.sql`: MC delegates and WG members by country and SGA (analysed in `reference/FINDINGS.md` section 3). The KPI queries are in the subfolder below.
 
 ### `dev/queries_kpi_dev/`
 Developer versions of the Grafana KPI queries (average % ITC participation by period v1/v2, ITC participation by country) and a `developer_versions/` subfolder.

@@ -1,3 +1,4 @@
+-- STATUS: untested (the region codes were checked with a probe; the main query has not been run)
 -- MC delegates and WG members from EU Outermost Regions, by SGA period (SGA 1.1 to 2.1).
 -- UNTESTED draft. Region codes checked against the probe; the main query itself has not been run.
 -- Region of a person = region of the work address of the primary affiliation (organisation_address.region_id).
