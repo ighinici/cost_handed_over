@@ -1,0 +1,3 @@
+On the financial perios (sometimes wrongly called AGAs, although is one to one relation). When a financial period is invalid or cancel, we don't delete it, we mark it as deleted:
+"fp.deleted is false"
+So, be sure to always exclude deleted periods.

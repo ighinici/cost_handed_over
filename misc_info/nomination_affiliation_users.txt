@@ -1,0 +1,1 @@
+If the nomination affiliation county is different from the user primary affiliation country, then you should use the nomination ISO country.
