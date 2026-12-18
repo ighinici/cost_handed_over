@@ -71,6 +71,11 @@ def check(path, C):
     raw = open(path, encoding='utf8', errors='ignore').read()
     whole = clean(raw)
     problems, warns = set(), set()
+    kept = re.sub(r'--.*|#.*', '', re.sub(r'/\*.*?\*/', '', raw, flags=re.S))  # comments out, string literals kept
+    for stmt in kept.split(';'):
+        if re.search(r'\bnodeid\b', stmt, re.I) and re.search(r"position\s+like\s+'[A-Za-z]+%'", stmt, re.I):
+            warns.add("position LIKE 'MC%' / 'WG%' with a nodeId: the prefix also matches positions with other nodeId formats (UUIDs); "
+                      "use LIKE 'MC\\_%' or an explicit list, and read nodeId only through the guarded CASE (JOIN_GUIDE section 3)")
     for stmt in whole.split(';'):
         if stmt.strip():
             p, w = check_statement(stmt, C)
@@ -89,10 +94,13 @@ def check_statement(t, C):
         warns.append("financial period without a deleted filter: cancelled periods are marked deleted, not removed; add fp.deleted = 0 (JOIN_GUIDE section 4)")
     if re.search(r'utf8mb3', t, re.I):
         warns.append("utf8mb3 is deprecated in MySQL 8 (warning 3719): compare the numeric parts of the value, or use utf8mb4")
-    if re.search(r'(?:convert|cast)\s*\(\s*(?:\w+\.)?nodeid\s*(?:,\s*unsigned|as\s+unsigned)', t, re.I):
-        warns.append("nodeId cast to a number without a position guard: MC_DELEGATE nodeIds look like '535.23' and raise 'Truncated incorrect INTEGER value'; "
-                     "use CONVERT(IF(position = 'WG_MEMBER', nodeId, NULL), UNSIGNED) or SUBSTRING_INDEX (JOIN_GUIDE section 3)")
-    ctes = {x.lower() for x in re.findall(r'(?:\bwith\b|,)\s*(\w+)\s+as\s*\(', t, re.I)}  # WITH name AS (...) are not tables
+    # a cast guarded by `CASE WHEN nodeId REGEXP '...' THEN CAST(nodeId ...)` is the safe pattern (JOIN_GUIDE section 3)
+    unguarded = re.sub(r"case\s+when\s+(?:\w+\.)?nodeid\s+regexp\s+'[^']*'\s+then\s+(?:cast|convert)\s*\(\s*(?:\w+\.)?nodeid\b",
+                       'GUARDED_NODEID', t, flags=re.I)
+    if re.search(r'(?:convert|cast)\s*\(\s*(?:\w+\.)?nodeid\s*(?:,\s*unsigned|as\s+unsigned)', unguarded, re.I):
+        warns.append("nodeId cast to a number without a guard: MC_DELEGATE nodeIds look like '535.23' and MC_OBSERVER_SPECIFIC_ORGANISATION nodeIds are UUIDs; both raise 'Truncated incorrect INTEGER value'; "
+                     "use CASE WHEN nodeId REGEXP '^[0-9]+(\\.|$)' THEN CAST(SUBSTRING_INDEX(nodeId, '.', 1) AS UNSIGNED) END (JOIN_GUIDE section 3)")
+    ctes = {x.lower() for x in re.findall(r'(?:\bwith\b(?:\s+recursive\b)?|,)\s*(\w+)\s+as\s*\(', t, re.I)}  # WITH name AS (...) are not tables
     for m in TP.finditer(t):
         db, tab, a = m.groups()
         if tab.lower() in KW or db and db.lower() == 'information_schema' or not db and tab.lower() in ctes:

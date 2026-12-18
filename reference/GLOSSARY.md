@@ -44,6 +44,7 @@ Items marked *(query)* were inferred from query code, not documented. Rules, amo
 | Term | Meaning |
 |---|---|
 | **ITC** | Inclusiveness Target Country. `country_affiliation.is_itc = 1`. |
+| **Outermost Region** | EU outermost territory of a Member State: Guadeloupe, Martinique, French Guiana (Guyane) and Réunion (France), Canary Islands (Spain), Azores and Madeira (Portugal). Stored as `region` codes `FR91`-`FR94`, `ES70`, `PT20`, `PT30`; people reach them through the work address of their affiliation. Join rule and fill rates: `JOIN_GUIDE.md` section 2 (region of a person), `FINDINGS.md` section 5. |
 | **NNC** | Near Neighbour Country. |
 | **CCM / CFM / CPM / IPC / NNC** | `affiliation_category_code` values (full list in `JOIN_GUIDE.md` §1, probe 11). CCM and CFM are used as "COST member" filters; CPM, NNC and IPC for the non-COST/partner filter. CFM COST Full Member, CCM COST Cooperating Member, CPM COST Partner Member, NNC Near Neighbour Country, IPC International Partner, ERC European RTD Organisation, EUC EU institutions, IOC International Organisation. `is_cost_country = 1` only for CFM and CCM. |
 | **country vs country_affiliation** | `country` is the physical country, keyed by `code`. `country_affiliation` is the COST-membership view of a country, keyed by `id`, and carries the ITC flag. KPIs use `country_affiliation`. |

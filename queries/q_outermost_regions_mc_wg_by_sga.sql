@@ -1,12 +1,17 @@
--- STATUS: untested (the region codes were checked with a probe; the main query has not been run)
--- MC delegates and WG members from EU Outermost Regions, by SGA period (SGA 1.1 to 2.1).
--- UNTESTED draft. Region codes checked against the probe; the main query itself has not been run.
+-- STATUS: run 2026-12-18 (queries/results/q_outermost_regions_mc_wg_by_sga_0_20261218.csv and _1_20261218.csv; probe 7 rerun confirms chairs and vice-chairs map to Actions)
+-- MC and WG members from EU Outermost Regions, by SGA period (SGA 1.1 to 2.2). MC = every MC_ position (delegates, substitutes,
+-- chair, vice-chair, observers...), WG = WG_MEMBER and WG_LEADER. Strict delegates/members only: filter on MC_DELEGATE / WG_MEMBER.
+-- Input value: :use_postal_fallback  (0 = region from organisation_address.region_id only; 1 = also infer it from the postal code when region_id is empty)
+-- Run it twice (0, then 1) and compare. Result files: q_outermost_regions_mc_wg_by_sga_postal0_<yyyymmdd>.csv and ..._postal1_<yyyymmdd>.csv in queries/results/.
+-- MC_OBSERVER_SPECIFIC_ORGANISATION has a UUID nodeId (no Action), so it is never counted; MC_OBSERVER_PARTNER_MEMBER nodeIds match no Action (probes 6, 7, 18 Dec).
 -- Region of a person = region of the work address of the primary affiliation (organisation_address.region_id).
+--   Only 45% (ES), 41% (FR) and 60% (PT) of WG members' work addresses have a region_id (probe, SGA 1.2 window), so postal0 is a lower bound.
+--   Postal rules (fallback only): ES 35xxx/38xxx = Canary Islands; PT 90xx-94xx = Madeira, 95xx-99xx = Azores; FR 971-974xx = Guadeloupe, Martinique, French Guyana, Reunion.
+--   People with no primary affiliation (about 12% of WG members) have no work address and are never counted.
 -- People are counted once per type, period and region (a person in both MC and WG counts in both columns).
+-- Probes behind this query: queries/q_outermost_regions_probes.sql.
 
--- 1. PROBE (already run, result in misc_info/probe_query_results/q_outermost_regions.csv): region codes are FR91-FR94, ES7/ES70, PT20, PT3/PT30; Mayotte is not in the table.
-
--- 2. MAIN QUERY
+-- Statement 1 (the only one in this file)
 WITH
 -- SGA periods (GLOSSARY.md), 1 Nov - 31 Oct
 periods AS (
@@ -25,30 +30,58 @@ outermost_regions AS (                         -- level-2 region.code -> label (
     UNION ALL SELECT 'Portugal: Azores',      'PT20'
     UNION ALL SELECT 'Portugal: Madeira',     'PT30'
 ),
-user_region AS (
-    SELECT u.id AS user_id, o.region_label
+-- postal code ranges, used only when :use_postal_fallback = 1 and the address has no region_id
+postal_rules AS (
+    SELECT 'ES' AS country_code, '35' AS pc_from, '35' AS pc_to, 'Spain: Canary Islands' AS region_label
+    UNION ALL SELECT 'ES', '38',  '38',  'Spain: Canary Islands'
+    UNION ALL SELECT 'PT', '90',  '94',  'Portugal: Madeira'
+    UNION ALL SELECT 'PT', '95',  '99',  'Portugal: Azores'
+    UNION ALL SELECT 'FR', '971', '971', 'France: Guadeloupe'
+    UNION ALL SELECT 'FR', '972', '972', 'France: Martinique'
+    UNION ALL SELECT 'FR', '973', '973', 'France: French Guyana'
+    UNION ALL SELECT 'FR', '974', '974', 'France: Reunion'
+),
+-- work address of the primary affiliation, one row per person
+work_address AS (
+    SELECT u.id AS user_id, oa.country_code, oa.region_id,
+           REPLACE(TRIM(oa.postal_code), ' ', '') AS pc
     FROM ecost2db.user u
     JOIN ecost2db.professional_affiliation pa ON pa.id = u.primary_professional_affiliation_id
     JOIN ecost2db.organisation_address oa     ON oa.id = pa.work_address_id
-    JOIN ecost2db.region r                    ON r.code = oa.region_id
-    JOIN outermost_regions o                  ON r.code LIKE CONCAT(o.code_prefix, '%')
     WHERE u.duplicate_of_id IS NULL
       AND u.is_deleted IS NULL
 ),
--- MC delegates and WG members with their Action
+-- people living in an outermost region: by region_id, else (optionally) by a well-formed postal code
+user_region AS (
+    SELECT wa.user_id, COALESCE(o.region_label, pr.region_label) AS region_label
+    FROM work_address wa
+    LEFT JOIN outermost_regions o ON o.code_prefix = wa.region_id
+    LEFT JOIN postal_rules pr
+           ON :use_postal_fallback = 1
+          AND wa.region_id IS NULL
+          AND pr.country_code = wa.country_code
+          AND ((wa.country_code = 'PT'             AND wa.pc REGEXP '^[0-9]{4}(-[0-9]{3})?$')
+            OR (wa.country_code IN ('ES', 'FR')    AND wa.pc REGEXP '^[0-9]{5}$'))
+          AND LEFT(wa.pc, CHAR_LENGTH(pr.pc_from)) BETWEEN pr.pc_from AND pr.pc_to
+    WHERE o.region_label IS NOT NULL OR pr.region_label IS NOT NULL
+),
+-- MC and WG members with their Action: ALL positions starting with MC_ or WG_ (list: JOIN_GUIDE section 3)
+-- The Action id is only read when nodeId starts with digits followed by a dot or the end ('n', 'n.n', 'n.X' as for chairs). Other values (e.g. UUIDs) give a NULL Action, so the
+-- row drops out at the join to cost_action instead of being truncated to a wrong number ("Truncated incorrect INTEGER value").
 nominations AS (
     SELECT 'MC' AS member_type, nn.user_user_user_id AS user_id,
-           CAST(SUBSTRING_INDEX(nn.nodeId, '.', 1) AS UNSIGNED) AS action_id,
+           CASE WHEN nn.nodeId REGEXP '^[0-9]+(\\.|$)'
+                THEN CAST(SUBSTRING_INDEX(nn.nodeId, '.', 1) AS UNSIGNED) END AS action_id,
            nn.startDate, nn.endDate
     FROM ecostdb.nomination_nomination nn
-    WHERE nn.position = 'MC_DELEGATE' AND nn.deleted = 0
+    WHERE nn.position LIKE 'MC\\_%' AND nn.deleted = 0
     UNION ALL
     SELECT 'WG', nn.user_user_user_id, wg.action_cgs_action_id, nn.startDate, nn.endDate
     FROM ecostdb.nomination_nomination nn
     JOIN ecostdb.action_workgroup wg
-      ON wg.id = CONVERT(IF(nn.position = 'WG_MEMBER', nn.nodeId, NULL), UNSIGNED)
+      ON wg.id = CASE WHEN nn.nodeId REGEXP '^[0-9]+$' THEN CAST(nn.nodeId AS UNSIGNED) END
      AND wg.deleted = 0
-    WHERE nn.position = 'WG_MEMBER' AND nn.deleted = 0
+    WHERE nn.position LIKE 'WG\\_%' AND nn.deleted = 0
 ),
 -- who was a member of an ongoing Action during which period
 member_period AS (

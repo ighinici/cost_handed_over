@@ -54,7 +54,7 @@ For full detail see `../DB_MAP.md`, `JOIN_GUIDE.md` (verified join columns), `CO
    - Exclude a v1 instrument from a union only when its v2 twin exists (`NOT EXISTS ... activity a WHERE a.id = ic.relatedV2ActivityId`).
    - Money of a twin pair is not duplicated: the twin's v1 rows are budget lines, rule 31.
 6. **Subtype tables share the activity id.** `meeting.id`, `training_school.id`, `grant.id`, `dissemination.id` and `oersa.id` equal `activity.id`. Use LEFT JOINs to them, since each activity is exactly one subtype.
-7. **Event dates** need an aggregation: `MIN(start)` and `MAX(end)` over `event_session` grouped by `event_id`.
+7. **Event dates** need an aggregation: `MIN(start)` and `MAX(end)` over `event_session` grouped by `event_session.event_id` (the `event` table's own key is `id`).
 8. **Action selection**: `cost_action.status_id = 1` (Running) is used in the member queries for current Actions. For a past period use `status_id IN (1, 3)` (Running, Complete): `= 1` drops Actions that have since finished. Nomination filters (`expired = 0`) describe the clone date, not the period. Exclude Innovator Grants with `domain_id != 13` in KPI queries.
 9. **`participant_details`** is the institution at the time of participation. It is not the current affiliation.
 10. **Staff rows**: participants with `institution_name LIKE 'Cost Association'` are COST staff. Exclude them for attendance counts.

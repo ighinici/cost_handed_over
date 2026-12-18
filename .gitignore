@@ -10,3 +10,4 @@ misc_info/probe_query_results/
 # environment
 .venv/
 __pycache__/
+.claude/settings.local.json

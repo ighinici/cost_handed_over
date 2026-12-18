@@ -26,6 +26,8 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | `CONTEXT.md` | The rules and gotchas (36 short rules): `nodeId` parsing, snapshot flags, v1/v2 overlap, YRI definition, platform filters. **Read first.** |
 | `JOIN_GUIDE.md` | Verified join columns for each chain (Actions, membership, users/affiliation, activities/claims/grants, v1 money, Open Call, reporting), code and value lists, v1/v2 overlap findings, group kinds, sensitive columns. |
 | `FINDINGS.md` | The evidence behind the rules: dated results and probe conclusions (user and affiliation coverage, ITC participation benchmarks, developer MC/WG-by-country queries). Rules stay in `JOIN_GUIDE.md` and `CONTEXT.md`. |
+| `DELIVERY.md` | How to hand over a query or probe: files in `queries/`, STATUS line, result CSV names and folders, reading result files. |
+| `KNOWN_BROKEN.md` | Archive queries (`elwin/`, `elma/`, `dev/`) that fail against the current schema or read legacy tables. |
 | `LOOKUP_TABLES.md` | The names behind the codes (countries and affiliation categories, Action status and domains, SGA periods, positions, grant types and caps, v1 instrument, meeting and status lists), read from the CSVs in `data/`. |
 | `OPEN_QUESTIONS.md` | What is still unknown: questions to ask platform developers, data colleagues and rules owners, and the next probes and installations. |
 | `COST_RULES.md` | What the COST rules (levels A, B, C and the glossary, in `resources/`) say about activity types, positions, eligibility, reimbursement amounts, grants and sanctions. Read it for any question about what is allowed or how much. |
@@ -38,7 +40,10 @@ This folder documents two MySQL databases of the COST Association's e-COST platf
 | `SCHEMA_INVENTORY.md` | *(generated)* All 402 tables grouped by prefix. |
 
 ### `queries/` (new drafts)
-Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Their result files go in `queries/results/` (CSV, **contain personal data**, git-ignored via `*.csv`; summarise with `tools/csv_summary.py`). Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ), `q_wg_members_priority_affiliation.sql` (v2 first, legacy as labelled fallback via `ROW_NUMBER`), `q_wg_members_priority_affiliation_v2.sql` (same without the legacy table: falls back to the person's other `professional_affiliation` rows), `q_wg_members_ref_period.sql` (WG members of Actions running in the SGA period of `:starting_year`), `q_gh_countries_running_nov2024_oct2026.sql` (affiliation countries of the ASSIGNED Grant Holders of Actions running 1 Nov 2024 - 31 Oct 2026, with ITC flag, plus state/duplicate checks).
+Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. Their result files go in `queries/results/` (CSV, **contain personal data**, git-ignored via `*.csv`; summarise with `tools/csv_summary.py`). Approved reusable ones move to `reference/queries/` with the next number. Currently: `q_outermost_regions_mc_wg_by_sga.sql` (MC and WG members from EU Outermost Regions by SGA period, with an optional postal-code fallback) and its probes `q_outermost_regions_probes.sql`, `q_wg_members_current_affiliation.sql` (rewrite of `elwin/queries_elwin/Query_WG_members.txt` without the legacy fallback), `q_wg_members_affiliation_compare.sql` (lists where the old and new logic differ), `q_wg_members_priority_affiliation.sql` (v2 first, legacy as labelled fallback via `ROW_NUMBER`), `q_wg_members_priority_affiliation_v2.sql` (same without the legacy table: falls back to the person's other `professional_affiliation` rows), `q_wg_members_ref_period.sql` (WG members of Actions running in the SGA period of `:starting_year`), `q_gh_countries_running_nov2024_oct2026.sql` (affiliation countries of the ASSIGNED Grant Holders of Actions running 1 Nov 2024 - 31 Oct 2026, with ITC flag, plus state/duplicate checks).
+
+### `temp/` (scratch)
+Throw-away copies of query versions that the user keeps to compare behaviour (for example a version with and without a server warning). Not validated, not documentation; do not edit.
 
 ### `reference/queries/` (building-block queries, all validated statically)
 | File | What it holds |
@@ -48,7 +53,7 @@ Drafts written in sessions, one `.sql` file each, validated by `check_all.py`. T
 | `02_user_affiliation.sql` | User → affiliation → organisation → country. |
 | `03_activities_participants_claims.sql` | Activities, participants, claims, snapshot flags, the v1/v2 de-duplication rule. |
 | `04_open_call_sesa.sql` | Open Call / SESA proposals and evaluations. |
-| `05_kpi_building_blocks.sql` | KPI patterns, including "Action ongoing in a period" (financial year 1 Nov - 31 Oct). |
+| `05_kpi_building_blocks.sql` | KPI patterns, including "Action ongoing in a period" (financial year 1 Nov - 31 Oct), an SGA periods CTE (5f) and the guarded MC_/WG_ nominations with their Action (5g). |
 | `06_grants_and_claim_detail.sql` | Grants, STSM, honoraria, claim items, host country from `extra_data`. |
 | `07_schema_probes.sql` | The diagnostic probes already run (status header lists what each answered), plus those still open. |
 | `08_platform_crosschecks.sql` | Queries on the platform's own `grid_statistics_*` views, to check totals against. |
@@ -108,7 +113,7 @@ One CSV per table, named `<database>.<table>.csv` (the file for `grant_sub_type`
 | Item | Content |
 |---|---|
 | `Handover.docx` | Handover document (Sept 2026) describing how the databases and the KPIs work. |
-| `queries_elwin/` | Archive of queries: 10 loose files (e.g. `Q_PR1`, `Q_attendance`, `Query_MCmembers`, leadership queries), `Admin queries/` (5: background, budgets, claims, multiple, transitions) and `Unsorted/` (44, mostly older). Some are known to be broken (see `CLAUDE.md`). |
+| `queries_elwin/` | Archive of queries: 10 loose files (e.g. `Q_PR1`, `Q_attendance`, `Query_MCmembers`, leadership queries), `Admin queries/` (5: background, budgets, claims, multiple, transitions) and `Unsorted/` (44, mostly older). Some are known to be broken (see `reference/KNOWN_BROKEN.md`). |
 
 ### `elma/queries_elma/`
 Four real queries (events in non-COST countries with grants, participant activity, a South Africa query, WG members who are female and YRI).
