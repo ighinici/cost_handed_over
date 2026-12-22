@@ -156,6 +156,16 @@ def check_draft_status():
             errors.append(f'{rel}: no "-- STATUS: untested" or "-- STATUS: run <date> (<result>)" line in the first 12 lines')
         elif m.group(1) == 'untested':
             untested.append(os.path.basename(rel))
+        else:
+            line = re.search(r'^--\s*STATUS:\s*run\b(.*)$', head, re.M).group(1)
+            d = re.search(r'\b(\d{4})-(\d{2})-(\d{2})\b', line)
+            # older lines use free text; only full paths ending in .csv (no wildcard) and full ISO dates are checked
+            for path in re.findall(r'((?:queries|misc_info)/[\w./-]+\.csv)\b', line):
+                if not os.path.exists(os.path.join(ROOT, path)):
+                    errors.append(f'{rel}: STATUS names a result file that does not exist: {path}')
+                stamp = re.search(r'_(\d{8})\.csv$', path)
+                if d and stamp and stamp.group(1) != ''.join(d.groups()):
+                    errors.append(f'{rel}: STATUS date {"-".join(d.groups())} differs from the date in the result file name {path}')
     if untested:
         notes.append(f'{len(untested)} untested draft(s) in queries/: ' + ', '.join(untested))
 

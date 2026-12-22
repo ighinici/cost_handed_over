@@ -2,7 +2,8 @@
 """Check a SQL file against the newest column lists in ../schema/ (see schema_files.py).
 
 Usage:  python3 -I tools/check_query.py path/to/query.sql [more.sql ...]
-        python3 -I tools/check_query.py --table user          # list a table's columns
+        python3 -I tools/check_query.py --table user          # list a table's columns (one per line, under a heading)
+        python3 -I tools/check_query.py --has sesa_proposedAction calendar_id   # does the table have the column? (yes/no, exit code)
         python3 -I tools/check_query.py --find birth          # find columns by name fragment
 
 What it checks (static, no database needed):
@@ -28,7 +29,7 @@ SENSITIVE = re.compile(
     r'(password|totp|backup_codes|activation_token|password_reset_token|secret|iban|bic_swift|swift|bank_|'
     r'account_holder|non_iban|routing_code|^login$|^ah_add|other_bank|other_account|vat_number|phone|mobile)', re.I)
 
-KW = {'on','where','left','right','inner','join','group','order','using','cross','outer','union','and','or',
+KW = {'json_table','regexp_replace','on','where','left','right','inner','join','group','order','using','cross','outer','union','and','or',
       'select','limit','having','as','from','set','natural','straight_join','values','when','then','else','end',
       'case','not','in','is','null','like','between','by','distinct','dual'}
 
@@ -188,8 +189,20 @@ def main(argv):
             for t, cs in C[d].items():
                 if t == name or name in t and len(argv) > 2:
                     hit = True
-                    print(f'{d}.{t}: ' + ', '.join(f'{c}:{ty}' for c, ty in cs.values()))
+                    print(f'{d}.{t} ({len(cs)} columns)')
+                    for c, ty in cs.values():
+                        print(f'  {c}:{ty}')
         return 0 if hit else 1
+    if len(argv) == 3 and argv[0] == '--has':
+        t, col = argv[1].lower(), argv[2].lower()
+        found = [d for d in C if t in C[d] and col in C[d][t]]
+        tables = [d for d in C if t in C[d]]
+        if not tables:
+            print(f'no table {t}'); return 2
+        print(('yes: ' + ', '.join(f'{d}.{t}.{col}' for d in found)) if found else f'no: {t} has no column {col} (in {", ".join(tables)})')
+        return 0 if found else 1
+    if argv and argv[0] in ('-h', '--help'):
+        print(__doc__); return 0
     if len(argv) >= 2 and argv[0] == '--find':
         frag = argv[1].lower()
         for d in C:

@@ -64,5 +64,3 @@ The user supplied the lookup and value lists on 15 Dec (`LOOKUP_TABLES.md`). Not
 3. Source tags in `COST_RULES.md`: section 8 and a few bullets have no article reference.
 4. An index for `misc_info/probe_query_results/` (probe, question, population). Partly covered: `check_all.py` checks that probe status in `07_schema_probes.sql` (OPEN/answered in the heading) agrees with the open items here.
 5. Run the syntax check over the whole query archive (`elwin/`, `elma/`, `dev/`) once, and list the failures in `reference/KNOWN_BROKEN.md`.
-6. Pointer in `CONTEXT.md` to the SGA periods in `GLOSSARY.md` (the dates live in the glossary only; an agent writing a window query may not open it).
-7. Probes and drafts that the user runs from `queries/` have no status marker like the ones in 07; decide whether `check_all.py` should require a header line `-- STATUS: untested | run <date>`.

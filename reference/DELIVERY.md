@@ -8,7 +8,7 @@ Applies to every statement handed to the user (query, probe, check). The user ru
 
 ## STATUS line
 - Start every draft in `queries/` with `-- STATUS: untested`.
-- After the user runs it, change the line to `-- STATUS: run <date> (<where the result is>)`.
+- After the user runs it, change the line to `-- STATUS: run <yyyy-mm-dd> (<where the result is>)`. `check_all.py` fails when a cited `queries/...csv` or `misc_info/...csv` file does not exist, or when the date differs from the `_yyyymmdd` in that file name.
 
 ## Results
 - Ask for a CSV with the header row, so a wrong result tab shows at once.

@@ -253,6 +253,8 @@ sesa_SelectedExperts se ON se.proposal_id = sp.id      -- user_id, isRapporteur,
 sesa_ReviewPanel rp (calendar_id) ← sesa_ReviewPanelMember (panel_id, user_id, statusId)
 sesa_proposedAction pa ON pa.proposal_id = sp.id       -- action_number = cost_action.code, approval_date
 ```
+- **Action to Open Call**: `ecost2db.cost_action.code = ecostdb.sesa_proposedAction.action_number`, then `pa.proposal_id → sesa_proposal.id (deleted = 0)`, then `sesa_proposal.calendar_id → sesa_calendar.id` (label `reference_prefix`, `OC-<year>-<batch>`). `calendar_id` and `deleted` are on `sesa_proposal`, **not** on `sesa_proposedAction`. Use `SELECT DISTINCT` on Action and OC. Verified by probe 1 of `queries/q_oc_mc_wg_start_vs_1year_probes.sql`: every OC-2024-1 and OC-2025-1 Action found (70 and 80); results in `FINDINGS.md` section 6.
+- **When an OC's Actions start**: use `cost_action.start_date`, not `sesa_calendar` dates (FINDINGS section 6: Sept-Oct of the year after the OC year).
 - `sesa_Participant` stores per-proposal snapshots (`isITC`, `is_young_researcher`, sector code). It is the right source for **proposal-level KPIs** (% ITCs at proposal level) without going through current affiliation.
 - Research area hierarchy: `classification_ResearchArea.classification_science_subfield_id` → `classification_ScienceSubfield.classification_science_field_id` → `classification_ScienceField`. Users: `user_ResearchArea(user_id, classification_research_area_id, confidence_level)`. Actions: `action_Expertise(proposed_action_id, classification_research_area_id)` (keys to `sesa_proposedAction.id`).
 - Funders in action reports: `action_reportProposals.FunderTypeId` = `category_ActionProposalFunder.id`.

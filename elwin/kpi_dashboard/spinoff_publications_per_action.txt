@@ -1,0 +1,21 @@
+select avg(number_pub) from(
+select reportAOid, count(*) as number_pub from ecostdb.action_reportPublications where reportAOId in(
+select id from ecostdb.action_reportAdditionalOutputs where reportFAId in(
+
+select id from ecostdb.action_reportFAsections
+where actionId in(
+select id from
+(select id, code, month(end_date) as endmonth,
+year(end_date) as endyear,
+month(start_date) as beginmonth,
+year(start_date) as beginyear
+
+from ecost2db.cost_action
+
+) ZZ1
+	where ((endyear=(2024-1) and endmonth>=11) OR endyear>(2024-1))
+	AND ((endyear=2026 and endmonth<=10) OR endyear<2026)
+	)
+and actionId in (select actionId from ecostdb.action_reportFA where ChairSubmissionConfirm=1)))
+and deleted=0 and (peerReviewed=2 or doiAgency<>0)
+group by reportAOId) T1
